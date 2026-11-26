@@ -305,7 +305,7 @@ for (const [name, viewport, dark] of [['week-pc', { width: 1440, height: 1000 },
     && await page.textContent('#wkToast span') === 'Marked answered.', name + ': the answered row leaves, resolved 3: ' + await page.textContent('#wkWaitFoot'));
   // What Claude learned: two rules to check with Keep and Drop, one kept rule under a fold.
   check(await page.textContent('#wkLessonsNote') === '2 rules to check' && (await page.$$('#wkLessons .parks .park')).length === 2, name + ': lessons shows 2 rules to check');
-  check((await texts(page, '#wkLessons .park-from')).join() === 'Tidy,Desk' && (await page.textContent('#wkLessons .lesson-why')).startsWith('You undid 3'), name + ': each rule names its app and why');
+  check((await texts(page, '#wkLessons .park-from')).join() === 'Tidy,Claude answers' && (await page.textContent('#wkLessons .lesson-why')).startsWith('You undid 3'), name + ': each rule names its app and why');
   check(await page.textContent('#wkLessons .wk-more') === 'Kept rules (1)', name + ': kept rules sit under a fold');
   await page.locator('#wkLessonsCard').screenshot({ path: file(name + '-lessons') });
   await page.click('#wkLessons [data-ls="keep"][data-id="lesson000001"]');

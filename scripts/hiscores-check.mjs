@@ -28,16 +28,23 @@ const BOARD = {
     skill('herblore', 'Herblore', 'New recipes cooked', 0, 1),
     skill('fishing', 'Fishing', 'Vacancies caught', 0, 1),
     skill('ranged', 'Ranged', 'Archery evenings', 6600, 15),
+    skill('thieving', 'Thieving', 'Money to-dos', 0, 1),
     skill('cooking', 'Cooking', 'Kitchen dinners', 9900, 18, 800),
     skill('prayer', 'Prayer', 'Feeling faces', 8100, 17, 450),
     skill('crafting', 'Crafting', 'Desk actions', 450, 4),
+    skill('firemaking', 'Firemaking', 'People to-dos', 0, 1),
     skill('magic', 'Magic', 'German calls', 0, 1),
     skill('woodcutting', 'Woodcutting', 'To-dos ticked', 11500, 20, 200),
+    skill('runecraft', 'Runecraft', 'Writing to-dos', 0, 1),
     skill('slayer', 'Slayer', 'Applications', 4000, 13),
+    skill('farming', 'Farming', 'Pets and plants', 0, 1),
     skill('construction', 'Construction', 'Sunday resets', 0, 1),
     skill('hunter', 'Hunter', 'Arsenal ticket drops', 0, 1),
+    skill('sailing', 'Sailing', 'Travel to-dos', 0, 1),
   ],
-  total: 107, totalXp: 40550, at: new Date(NOW).toISOString(),
+  // The hub's 22 skills in its order (paul-hub src/hiscores.js, SKILLS): Thieving, Firemaking, Runecraft,
+  // Farming and Sailing came later, each at level 1 here.
+  total: 112, totalXp: 40550, at: new Date(NOW).toISOString(),
   log: [
     { skill: 'woodcutting', xp: 100, at: '2026-10-17T18:10:00Z', what: 'Water the plants' },
     { skill: 'cooking', xp: 800, at: '2026-10-16T18:00:00Z', what: 'A stew' },
@@ -85,9 +92,10 @@ const shown = (page, sel) => page.$eval(sel, (e) => !e.hidden && getComputedStyl
 const all = Object.fromEntries(BOARD.skills.map((s) => [s.id, s.level]));
 for (const [name, viewport] of [['hiscores-pc', { width: 1440, height: 1000 }], ['hiscores-phone', { width: 390, height: 844 }]]) {
   const { page, ctx, errors } = await open('hiscores/', viewport, { seen: all });
-  check((await page.$$('#grid .slot[data-skill]')).length === 17 && (await page.$$('#grid .slot')).length === 18, name + ': seventeen skills and the total');
-  check((await page.textContent('#grid .total')).includes('107'), name + ': total level 107');
-  check((await page.textContent('#sub')) === 'Total level 107 · 40,550 XP · +1,450 today', name + ': sub ' + await page.textContent('#sub'));
+  check((await page.$$('#grid .slot[data-skill]')).length === 22 && (await page.$$('#grid .slot')).length === 24 && (await page.$$('#grid .slot.empty')).length === 1, name + ': twenty-two skills, one empty slot so the total closes the last row');
+  check((await page.$$eval('#grid .slot[data-skill]', (s) => s.map((x) => x.dataset.skill))).join() === BOARD.skills.map((s) => s.id).join(), name + ': the skills in the hub\'s order');
+  check((await page.textContent('#grid .total')).includes('112'), name + ': total level 112');
+  check((await page.textContent('#sub')) === 'Total level 112 · 40,550 XP · +1,450 today', name + ': sub ' + await page.textContent('#sub'));
   check(!(await shown(page, '#levelup')), name + ': no dialog when nothing is new');
   const lines = await page.$$eval('#log p', (p) => p.map((x) => x.textContent));
   check(lines.length === 4 && lines[3].includes('You chop through: Water the plants. (+100 XP)'), name + ': newest line last ' + lines[3]);
@@ -143,7 +151,8 @@ for (const [name, viewport] of [['hiscores-pc', { width: 1440, height: 1000 }], 
   await pc.ctx.close();
   const { page, ctx, errors } = await open('?c=' + CODE, { width: 1000, height: 1000 }, { seen: { ...all, magic: 0, slayer: 10 } });
   check(await shown(page, '#hiscores'), 'morning: card shows');
-  check((await page.$$('#hsGrid .hs-slot')).length === 18, 'morning: seventeen skills and the total');
+  check((await page.$$('#hsGrid .hs-slot')).length === 23, 'morning: twenty-two skills and the total');
+  check(await page.evaluate(() => [...document.querySelectorAll('#hsGrid img')].every((i) => i.complete && i.naturalWidth > 0)), 'morning: every skill icon loads');
   check(await page.textContent('#hsNote') === 'Level up waiting: Slayer', 'morning: ' + await page.textContent('#hsNote'));
   check((await page.getAttribute('#hiscores', 'href')) === 'hiscores/?c=' + CODE, 'morning: opens the page');
   await page.locator('#hiscores').screenshot({ path: file('hiscores-card') });
