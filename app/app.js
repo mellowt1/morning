@@ -3417,6 +3417,37 @@
 
   if ('serviceWorker' in navigator && (!isLocal || params.get('sw') === '1')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
+    /* A new version. The worker that holds it takes this tab over (controllerchange); the page
+     * then reloads itself, once, and only while nobody is looking and nothing is open or typed.
+     * A tab on screen waits until it is hidden. A tab that stays open asks for a newer worker
+     * when it comes back to the screen and every ten minutes, so it does not wait for a reload. */
+    const RELOADED = 'morning.reloadedAt';
+    const typed = 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="button"]):not([type="submit"]), textarea';
+    const onScreen = (el) => el.getClientRects().length > 0;
+    // The Sunday question's box is always open; it counts once something is typed in it.
+    const inUse = () => !!document.querySelector('dialog[open]') || !!$('app').dataset.open
+      || [...document.querySelectorAll('form')].some((f) => f.id !== 'orForm' && onScreen(f))
+      || [...document.querySelectorAll(typed)].some((el) => el.value.trim())
+      || [...document.querySelectorAll('.park-toast')].some(onScreen);
+    let hadWorker = !!navigator.serviceWorker.controller;
+    let reloadDue = false;
+    const reloadIfQuiet = () => {
+      if (!reloadDue || !document.hidden || inUse()) return;
+      let at = 0;
+      try { at = Number(sessionStorage.getItem(RELOADED)) || 0; } catch (e) { /* blocked */ }
+      if (Date.now() - at < MIN) return; // never twice in a row
+      reloadDue = false;
+      try { sessionStorage.setItem(RELOADED, String(Date.now())); } catch (e) { /* blocked */ }
+      location.reload();
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // The first worker this tab ever got is not a new version.
+      if (hadWorker) { reloadDue = true; reloadIfQuiet(); }
+      hadWorker = true;
+    });
+    const newer = () => navigator.serviceWorker.getRegistration().then((reg) => reg && reg.update()).catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.hidden) reloadIfQuiet(); else newer(); });
+    setInterval(newer, REFRESH);
     // On the first visit the page is not yet controlled, so the service worker never saw
     // the Google Fonts requests. Hand it the URLs the page actually loaded to keep offline.
     Promise.all([navigator.serviceWorker.ready, document.fonts ? document.fonts.ready : null]).then(([reg]) => {

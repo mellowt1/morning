@@ -18,7 +18,8 @@
     "network-check": "node scripts/network-check.mjs",
     "skills-check": "node scripts/skills-check.mjs",
     "soundtrack-check": "node scripts/soundtrack-check.mjs",
-    "restless-check": "node scripts/restless-check.mjs"
+    "restless-check": "node scripts/restless-check.mjs",
+    "sw-check": "node scripts/sw-check.mjs"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",

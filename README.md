@@ -21,7 +21,7 @@ Open the link in Safari, tap Share, then **Add to Home Screen**. It opens full s
 ## How it updates
 
 * **Data**: on opening, whenever it comes back to the screen, and every ten minutes while open. The page itself never changes anything: to-dos are read only ("Open to-do app" goes to the to-do app).
-* **The page**: edit files in `app/`, commit, push. The Pages workflow names the offline cache after the commit, so phones pick up the new version on the next launch.
+* **The page**: edit files in `app/`, commit, push. The Pages workflow names the offline cache after the commit. A reload or a launch asks the network for the page first, so a new version shows at once, and always as one set: the service worker (`app/sw.js`) gives a page either the files it kept from one publish or, when a newer one is out, all of them from the network. Without signal (or when the page does not come within 3 s) the kept set opens as before. A tab left open asks for a newer version when it comes back to the screen and every ten minutes, and reloads itself once it has one, only while it is hidden and nothing is open or typed. A new page, script or stylesheet must be added to `FILES` in `app/sw.js`; `npm run sw-check` fails when one is missing.
 
 ## Where the data comes from
 
@@ -80,6 +80,7 @@ npm run network-check          # the Network page against a mocked /api/network 
 npm run skills-check           # the Skills page against a mocked /api/skills that keeps its own state, PC and phone
 npm run soundtrack-check       # Play under the dial and "Music for this?" against a mocked hub, PC and phone
 npm run restless-check         # Restless?, the restless/ page and Spare energy this week against a mocked hub, PC and phone
+npm run sw-check               # the service worker with two versions served locally: one set per load, the open tab's reload, the start without signal (needs no serve)
 npm run icons                  # redraws app/icons/ from the sunrise mark
 ```
 

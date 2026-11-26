@@ -1,7 +1,13 @@
 // Morning Screen offline cache: the app shell only. The data is kept by the page itself
 // (localStorage), so this never caches the Worker's answer.
-// The Pages workflow replaces CACHE with the commit on every publish, so phones pick up
-// the new files on the next launch. The value here is only used locally.
+// The Pages workflow replaces CACHE with the commit on every publish. The value here is only used locally.
+//
+// One version is one set. Every file in FILES is fetched once, when this worker installs, and
+// never replaced after that, so what this worker holds is the set of one publish. A page gets
+// either that whole set or, when a newer publish is out, everything from the network: never an
+// old index.html with a new app.js. (Before 2026-11-25 each file was refreshed in the
+// background into the same cache, one by one, and a reload could pair files of two versions.)
+// scripts/sw-check.mjs serves two versions locally and holds this to it.
 const CACHE = 'morning-dev';
 const FILES = [
   './',
@@ -25,14 +31,23 @@ const FILES = [
   './icons/apps/lift.png',
   './icons/apps/defence.png',
   './icons/apps/german.ico',
+  // The side pages, so each of them is one set too and opens without signal.
+  './constellation/', './constellation/constellation.css', './constellation/constellation.js',
+  './hiscores/', './hiscores/hiscores.css', './hiscores/hiscores.js',
+  './network/', './network/network.css', './network/network.js',
+  './oracle/', './oracle/oracle.css', './oracle/oracle.js',
+  './restless/', './restless/restless.css', './restless/restless.js',
+  './skills/', './skills/skills.css', './skills/skills.js',
 ];
 const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com$/;
 
 self.addEventListener('install', (e) => {
-  // HTML is fetched with the cache name as a query so the GitHub Pages CDN cannot hand back the previous version.
+  // Every file is fetched with the cache name as a query so neither the browser nor the GitHub Pages
+  // CDN can hand back a copy from the previous version. One file missing fails the whole install
+  // (addAll), and the worker before this one stays: a set is whole or it is not used.
   e.waitUntil(
     caches.open(CACHE)
-      .then((c) => c.addAll(FILES.map((f) => (f.endsWith('.html') || f === './' ? new Request(f + '?' + CACHE, { cache: 'reload' }) : new Request(f, { cache: 'reload' })))))
+      .then((c) => c.addAll(FILES.map((f) => new Request(f + '?' + CACHE, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -83,22 +98,77 @@ self.addEventListener('message', (e) => {
   e.waitUntil(cacheFonts(urls));
 });
 
-// The app's own files and the two Google Fonts, cache first, refreshed in the background.
+/* ---------- One set per page ---------- */
+const NAV_WAIT = 3000;   // a page that does not come from the network in this time comes from the kept set
+const FILE_WAIT = 12000; // a file of a newer version that does not come at all is an error, not an old copy
+// Which set each open page was given: 'kept' (this worker's files) or 'net' (a newer publish:
+// all of its files come from the network). Lost when the browser stops the worker; a page it
+// does not know gets the kept set.
+const sets = new Map();
+function remember(id, set) {
+  if (!id) return;
+  sets.delete(id);
+  sets.set(id, set);
+  if (sets.size > 40) sets.delete(sets.keys().next().value);
+}
+const kept = (req) => caches.open(CACHE).then((c) => c.match(req, { ignoreSearch: true }));
+const within = (promise, ms) => Promise.race([promise, new Promise((ok) => setTimeout(ok, ms, null))]);
+
+// A visit to a page: the network first. The same page as the kept one: the kept set. Another
+// page (a newer publish, this worker is about to be replaced): that page, and for it every file
+// from the network. No network, a slow one or a server in trouble: the kept set.
+async function visit(e, key) {
+  const mine = await kept(key);
+  if (!mine) return fetch(e.request); // not a page of this set
+  let res = null;
+  try { res = await within(fetch(e.request), NAV_WAIT); } catch (err) { res = null; }
+  if (res && res.type === 'opaqueredirect') return res;
+  if (res && res.ok && e.resultingClientId) {
+    let same = false;
+    try { same = (await res.clone().text()) === (await mine.clone().text()); } catch (err) { same = false; }
+    if (!same) { remember(e.resultingClientId, 'net'); return res; }
+  }
+  // Without a client id the files could not be tied to this page: the kept set, whole.
+  remember(e.resultingClientId, 'kept');
+  return mine;
+}
+
+// A file of a page: from the same set as the page.
+async function file(e) {
+  if (sets.get(e.clientId) === 'net') {
+    const res = await within(fetch(e.request.url, { cache: 'no-cache' }).catch(() => null), FILE_WAIT);
+    return res || Response.error();
+  }
+  const mine = await kept(e.request);
+  if (mine) return mine;
+  const res = await fetch(e.request);
+  // Pictures, sounds and typefaces a page asks for later (the Hiscores icons) are kept on first use.
+  if (res && res.status === 200 && !/\.(html|js|css)$/.test(new URL(e.request.url).pathname)) {
+    const copy = res.clone();
+    caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+  }
+  return res;
+}
+
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
   const own = url.origin === self.location.origin;
   if (!own && !FONTS.test(url.origin)) return;
-  // A visit to Morning itself is kept as './'; another page under it (hiscores/, oracle/, constellation/, network/, skills/, restless/) under its own
-  // path, so opening one of those never puts that page in Morning's place.
-  const root = new URL('./', self.location).pathname;
-  const page = own && e.request.mode === 'navigate' ? (url.pathname === root || url.pathname === root + 'index.html' ? './' : url.pathname) : null;
+  if (own) {
+    // A visit to Morning itself is kept as './'; another page under it (hiscores/, oracle/, constellation/, network/, skills/, restless/) under its own
+    // path, so opening one of those never puts that page in Morning's place.
+    if (e.request.mode === 'navigate') e.respondWith(visit(e, url.pathname.replace(/\/index\.html$/, '/')));
+    else e.respondWith(file(e));
+    return;
+  }
+  // The two Google Fonts: cache first, refreshed in the background (they are not part of a version).
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: own, ignoreVary: !own }).then((hit) => {
+    caches.match(e.request, { ignoreVary: true }).then((hit) => {
       const fetching = fetch(e.request).then((res) => {
         if (res && (res.ok || res.type === 'opaque')) {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(page || e.request, copy));
+          caches.open(CACHE).then((c) => c.put(e.request, copy));
         }
         return res;
       }).catch(() => hit);
