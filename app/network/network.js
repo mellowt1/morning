@@ -17,6 +17,15 @@
   const API = (/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)/.test(apiParam)
     ? apiParam
     : isLocal ? 'http://localhost:8787' : 'https://paul-hub.paul-o-a04.workers.dev').replace(/\/+$/, '');
+  // No request waits for ever: a hub that never answers ends like no connection does, after HUB_WAIT
+  // (reading a LinkedIn export may take the hub longer: HUB_LONG).
+  const HUB_WAIT = 12000;
+  const HUB_LONG = 45000;
+  function hubFetch(url, opts, wait = HUB_WAIT) {
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(), wait);
+    return fetch(url, Object.assign({}, opts, { signal: stop.signal }));
+  }
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* blocked */ } },
@@ -683,7 +692,7 @@
     lastRead = performance.now();
     inflight = (async () => {
       try {
-        const r = await fetch(BASE, { cache: 'no-store' });
+        const r = await hubFetch(BASE, { cache: 'no-store' });
         if (!r.ok) throw new Error('status ' + r.status);
         data = clean(await r.json());
         failed = false;
@@ -706,10 +715,10 @@
     })();
     return inflight;
   }
-  async function call(path, body) {
+  async function call(path, body, wait) {
     let r;
     try {
-      r = await fetch(BASE + path, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+      r = await hubFetch(BASE + path, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }, wait);
     } catch (e) {
       const err = new Error('away');
       err.status = 0;
@@ -1173,7 +1182,7 @@
     $('impFileName').hidden = false;
     $('impCounts').textContent = 'Reading…';
     try {
-      const out = await call('/import', { csv: text, dry: true });
+      const out = await call('/import', { csv: text, dry: true }, HUB_LONG);
       if (token !== imp.token) return;
       const rows = (Array.isArray(out.rows) ? out.rows : []).filter((r) => r && typeof r.key === 'string' && str(r.name, 120)).map((r) => ({
         key: r.key, name: str(r.name, 120), org: str(r.org, 120), role: str(r.role, 120),
@@ -1230,7 +1239,7 @@
     $('impPick').disabled = true;
     errLine('impErr', '');
     try {
-      const out = await call('/import', { csv: imp.csv, sectors: { ...imp.choice } });
+      const out = await call('/import', { csv: imp.csv, sectors: { ...imp.choice } }, HUB_LONG);
       if (token !== imp.token) return;
       $('impDone').textContent = `Added ${Number(out.added) || 0} · ${Number(out.matched) || 0} already here`;
       $('impDone').hidden = false;

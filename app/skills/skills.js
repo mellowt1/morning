@@ -20,6 +20,15 @@
   const API = (/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)/.test(apiParam)
     ? apiParam
     : isLocal ? 'http://localhost:8787' : 'https://paul-hub.paul-o-a04.workers.dev').replace(/\/+$/, '');
+  // No request waits for ever: a hub that never answers ends like no connection does, after HUB_WAIT
+  // (Claude thinking of options may take up to 30 s: HUB_LONG).
+  const HUB_WAIT = 12000;
+  const HUB_LONG = 45000;
+  function hubFetch(url, opts, wait = HUB_WAIT) {
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(), wait);
+    return fetch(url, Object.assign({}, opts, { signal: stop.signal }));
+  }
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* blocked */ } },
@@ -559,7 +568,7 @@
     inflight = (async () => {
       let fresh = null;
       try {
-        const r = await fetch(BASE, { cache: 'no-store' });
+        const r = await hubFetch(BASE, { cache: 'no-store' });
         if (!r.ok) throw new Error('status ' + r.status);
         fresh = clean(await r.json());
       } catch (e) { /* the hub is away or said no */ }
@@ -599,10 +608,10 @@
     pollT = setTimeout(() => { pollT = 0; load(); }, POLL_MS);
   }
   function freshPoll() { pollSince = 0; slow = false; }
-  async function call(path, body) {
+  async function call(path, body, wait) {
     let r;
     try {
-      r = await fetch(BASE + path, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+      r = await hubFetch(BASE + path, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }, wait);
     } catch (e) {
       const err = new Error('away');
       err.status = 0;
@@ -753,7 +762,7 @@
     focusEl('#detail .thinking');
     let err = '';
     try {
-      const out = await call(`/gap/${enc(g.key)}/options`, {});
+      const out = await call(`/gap/${enc(g.key)}/options`, {}, HUB_LONG);
       putGap(out.gap);
     } catch (e) {
       err = words(e);
@@ -878,7 +887,7 @@
     if (!sd.lines) sd.failed = false;
     renderSideDlg();
     try {
-      const r = await fetch(BASE + '/side', { cache: 'no-store' });
+      const r = await hubFetch(BASE + '/side', { cache: 'no-store' });
       if (!r.ok) throw new Error('status ' + r.status);
       const d = await r.json();
       if (token !== sd.token) return;

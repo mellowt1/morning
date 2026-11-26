@@ -36,6 +36,16 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full or blocked */ } },
   };
 
+  /* ---------- The hub: no request waits for ever ----------
+   * A hub that never answers ends like no connection does: every request gives up after HUB_WAIT.
+   * The timer runs on while the body is read; ending a request that is already over does nothing. */
+  const HUB_WAIT = 12000;
+  function hubFetch(url, opts) {
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(), HUB_WAIT);
+    return fetch(url, Object.assign({}, opts, { signal: stop.signal }));
+  }
+
   /* ---------- The code in the link: the same link and code as the to-do app ---------- */
   let code = (params.get('c') || '').trim().toLowerCase();
   if (CODE_RE.test(code)) {
@@ -285,7 +295,7 @@
     if (eBusy || document.hidden) return;
     const seq = ++eSeq;
     try {
-      const r = await fetch(API + '/api/energy/' + code + '?pick=1', { cache: 'no-store' });
+      const r = await hubFetch(API +'/api/energy/' + code + '?pick=1', { cache: 'no-store' });
       if (!r.ok) return;
       const d = await r.json();
       if (seq !== eSeq || eBusy) return;
@@ -301,7 +311,7 @@
     eSeq++;
     render();
     try {
-      const r = await fetch(API + '/api/energy/' + code + path, {
+      const r = await hubFetch(API +'/api/energy/' + code + path, {
         method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ source: 'morning' }, body)),
       });
       if (r.ok) applyEnergy(await r.json());
@@ -391,7 +401,7 @@
     if (dBusy || document.hidden) return;
     const seq = ++dSeq;
     try {
-      const r = await fetch(API + '/api/dread/' + code, { cache: 'no-store' });
+      const r = await hubFetch(API +'/api/dread/' + code, { cache: 'no-store' });
       if (!r.ok) return;
       const d = await r.json();
       if (seq !== dSeq || dBusy) return;
@@ -409,7 +419,7 @@
     dSeq++;
     let again = false;
     try {
-      const r = await fetch(API + '/api/dread/' + code + path, {
+      const r = await hubFetch(API +'/api/dread/' + code + path, {
         method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ source: 'morning' }, body)),
       });
       if (r.ok) applyDread(await r.json());
@@ -526,7 +536,7 @@
    * preflight for a keepalive request to wait on (the hub reads the body as JSON whatever the type). */
   function hubPost(path, body) {
     try {
-      fetch(API + path, {
+      hubFetch(API +path, {
         method: 'POST', cache: 'no-store', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(body),
       }).catch(() => {});
     } catch (e) { /* never in the way of the link */ }
@@ -633,7 +643,7 @@
   }
 
   async function restPost(path, body) {
-    const r = await fetch(API + '/api/restless/' + code + '/' + path, {
+    const r = await hubFetch(API +'/api/restless/' + code + '/' + path, {
       method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ source: 'morning' }, body)),
     });
     let out = null;
@@ -644,7 +654,7 @@
   /* How many are on the list, so an empty list says so before Go. */
   async function restCount() {
     try {
-      const r = await fetch(API + '/api/restless/' + code, { cache: 'no-store' });
+      const r = await hubFetch(API +'/api/restless/' + code, { cache: 'no-store' });
       if (!r.ok) return;
       const d = await r.json();
       rTotal = d && d.counts && Number.isFinite(d.counts.total) ? d.counts.total : Array.isArray(d.items) ? d.items.length : rTotal;
@@ -875,7 +885,7 @@
     if (aBusy || document.hidden) return;
     const seq = ++aSeq;
     try {
-      const r = await fetch(API + '/api/archive/' + code, { cache: 'no-store' });
+      const r = await hubFetch(API +'/api/archive/' + code, { cache: 'no-store' });
       if (!r.ok) return;
       const d = await r.json();
       if (seq !== aSeq || aBusy) return;
@@ -886,7 +896,7 @@
 
   /* A 404 means the task is already gone (or no longer archived): what was asked for has happened. */
   async function archivePost(path, body) {
-    const r = await fetch(API + '/api/archive/' + code + '/' + path, {
+    const r = await hubFetch(API +'/api/archive/' + code + '/' + path, {
       method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ source: 'morning' }, body)),
     });
     if (!r.ok && r.status !== 404) throw new Error('status ' + r.status);
@@ -950,7 +960,7 @@
     dhSync();
     if (aNames) return;
     aNames = [];
-    fetch(API + '/api/waiting/' + code, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    hubFetch(API +'/api/waiting/' + code, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
       if (!d || !Array.isArray(d.names)) return;
       aNames = d.names.filter((n) => typeof n === 'string');
       if (aMode === 'hand') dhNamesShow();
@@ -1045,7 +1055,7 @@
     const body = { who, what: x.name, channel: dh.channel, chaseDays: dh.days, sourceItem: x.task, handoff: true, source: 'morning' };
     let r;
     try {
-      r = await fetch(API + '/api/waiting/' + code, {
+      r = await hubFetch(API +'/api/waiting/' + code, {
         method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
     } catch (e) {
@@ -1123,7 +1133,7 @@
 
   async function ledgerGet() {
     try {
-      const r = await fetch(API + '/api/archive/' + code + '/list', { cache: 'no-store' });
+      const r = await hubFetch(API +'/api/archive/' + code + '/list', { cache: 'no-store' });
       if (!r.ok) throw new Error('status ' + r.status);
       const d = await r.json();
       ledger = { items: (Array.isArray(d.items) ? d.items : []).filter((x) => x && typeof x.task === 'string') };
@@ -1209,7 +1219,7 @@
     if (oBusy || document.hidden) return;
     const seq = ++oSeq;
     try {
-      const r = await fetch(API + '/api/oracle/' + code, { cache: 'no-store' });
+      const r = await hubFetch(API +'/api/oracle/' + code, { cache: 'no-store' });
       if (!r.ok) return;
       const d = await r.json();
       if (seq !== oSeq || oBusy) return;
@@ -1259,7 +1269,7 @@
   async function oracleSend(kind, week, answer) {
     const body = kind === 'answer' ? { week, answer, source: 'morning' } : { week, source: 'morning' };
     try {
-      const r = await fetch(API + '/api/oracle/' + code + '/' + kind, {
+      const r = await hubFetch(API +'/api/oracle/' + code + '/' + kind, {
         method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
       let out = null;
@@ -1936,7 +1946,7 @@
   }
 
   async function mailPost(id, action) {
-    const r = await fetch(API + '/api/mail/' + code + '/' + id, {
+    const r = await hubFetch(API +'/api/mail/' + code + '/' + id, {
       method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }),
     });
     if (!r.ok && r.status !== 404) throw new Error('status ' + r.status);
@@ -2073,7 +2083,7 @@
   }
 
   async function parkedPost(id, action) {
-    const r = await fetch(API + '/api/morning/' + code + '/parked', {
+    const r = await hubFetch(API +'/api/morning/' + code + '/parked', {
       method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, action }),
     });
     if (!r.ok) throw new Error('status ' + r.status);
@@ -2227,7 +2237,7 @@
     wfError('');
     let item = null;
     try {
-      const r = await fetch(API + '/api/waiting/' + code, {
+      const r = await hubFetch(API +'/api/waiting/' + code, {
         method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
       let out = null;
@@ -2585,7 +2595,7 @@
   async function waitPost(id, action, days) {
     const body = { action, source: 'morning' };
     if (days) body.days = days;
-    const r = await fetch(API + '/api/waiting/' + code + '/' + id, {
+    const r = await hubFetch(API +'/api/waiting/' + code + '/' + id, {
       method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
     if (!r.ok) throw new Error('status ' + r.status);
@@ -2662,7 +2672,7 @@
   }
 
   async function lessonPost(id, action) {
-    const r = await fetch(API + '/api/morning/' + code + '/lesson', {
+    const r = await hubFetch(API +'/api/morning/' + code + '/lesson', {
       method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, action }),
     });
     if (!r.ok) throw new Error('status ' + r.status);
@@ -2733,7 +2743,7 @@
   }
 
   async function weekPost(id, action) {
-    const r = await fetch(API + '/api/morning/' + code + '/week', {
+    const r = await hubFetch(API +'/api/morning/' + code + '/week', {
       method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, action }),
     });
     if (!r.ok) throw new Error('status ' + r.status);
@@ -3299,7 +3309,7 @@
     if (loading) return;
     loading = true;
     try {
-      const r = await fetch(API + '/api/morning/' + code, { cache: 'no-store' });
+      const r = await hubFetch(API +'/api/morning/' + code, { cache: 'no-store' });
       if (r.status === 404 || r.status === 400) {
         // The code is not known to the Worker: say so, show nothing else.
         $('app').hidden = true;
@@ -3317,6 +3327,8 @@
       loading = false;
     }
     render();
+    // A Retry that failed again is ready for the next tap (its block did not change, so it was not rebuilt).
+    if (failed) for (const b of document.querySelectorAll('button[data-retry]')) { b.disabled = false; b.textContent = 'Retry'; }
     directArsenal();
   }
 

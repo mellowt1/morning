@@ -19,6 +19,13 @@
   const API = (/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)/.test(apiParam)
     ? apiParam
     : isLocal ? 'http://localhost:8787' : 'https://paul-hub.paul-o-a04.workers.dev').replace(/\/+$/, '');
+  // No request waits for ever: a hub that never answers ends like no connection does, after HUB_WAIT.
+  const HUB_WAIT = 12000;
+  function hubFetch(url, opts) {
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(), HUB_WAIT);
+    return fetch(url, Object.assign({}, opts, { signal: stop.signal }));
+  }
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* blocked */ } },
@@ -334,7 +341,7 @@
     inflight = true;
     clearTimeout(timer);
     try {
-      const r = await fetch(API + '/api/sky/' + code, { cache: 'no-store' });
+      const r = await hubFetch(API + '/api/sky/' + code, { cache: 'no-store' });
       if (!r.ok) throw new Error('status ' + r.status);
       apply(clean(await r.json()));
       failed = false;
