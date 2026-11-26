@@ -66,7 +66,7 @@
 
   const KEY = 'morning.last.' + code;
   let last = store.get(KEY); // { at, data }
-  let failed = false;
+  let failed = ''; // why the last read failed: 'net' (no connection), 'slow' (no answer in time), 'hub' (the hub answered with an error)
   let arsenalDirect = null; // the Arsenal block fetched by the browser, when the Worker's failed
 
   /* ---------- Time in The Hague ---------- */
@@ -94,7 +94,7 @@
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ok = (b) => b && typeof b === 'object' && !b.error;
-  const retryRow = (what = "Can't reach the hub.") =>
+  const retryRow = (what = failed === 'hub' ? 'The hub has a problem.' : "Can't reach the hub.") =>
     `<div class="retry"><span>${esc(what)}</span><button type="button" class="pbtn pbtn-done" data-retry>Retry</button></div>`;
   const row = (left, side, cls = '') => `<li class="row${cls ? ' ' + cls : ''}"><span>${left}</span>${side ? `<span class="side">${side}</span>` : ''}</li>`;
 
@@ -3088,19 +3088,26 @@
   }
 
   /* ---------- Footer ---------- */
+  const WHY = {
+    net: { mark: 'Offline', first: 'No connection yet. Try again when you have signal.', copy: 'No connection' },
+    slow: { mark: 'No answer', first: 'The hub did not answer. Try again in a minute.', copy: 'The hub did not answer' },
+    hub: { mark: 'Hub error', first: 'The hub has a problem. Try again in a minute.', copy: 'The hub has a problem' },
+  };
   function renderAsOf(now) {
     const el = $('asOf');
     const st = $('stale');
+    // No connection, no answer in time, or an answer that is an error: three different things to act on.
+    const why = WHY[failed] || WHY.net;
     if (!last) {
-      el.textContent = failed ? 'No connection yet. Try again when you have signal.' : 'Loading';
-      st.textContent = 'Offline';
+      el.textContent = failed ? why.first : 'Loading';
+      st.textContent = why.mark;
       st.hidden = !failed;
       return;
     }
     const at = last.at;
     const when = (ymd(at) === ymd(now) ? '' : SHORT[weekday(ymd(at))] + ' ') + hm(at);
-    el.textContent = failed ? `As of ${when}. No connection, showing the last copy.` : `As of ${when}`;
-    st.textContent = `Offline · as of ${when}`;
+    el.textContent = failed ? `As of ${when}. ${why.copy}, showing the last copy.` : `As of ${when}`;
+    st.textContent = `${why.mark} · as of ${when}`;
     st.hidden = !failed;
   }
 
@@ -3320,9 +3327,10 @@
       const data = await r.json();
       last = { at: Date.now(), data };
       store.set(KEY, last);
-      failed = false;
+      failed = '';
     } catch (e) {
-      failed = true;
+      // Given up after HUB_WAIT, never got through (the browser's own TypeError), or the hub said no or sent something unreadable.
+      failed = e && e.name === 'AbortError' ? 'slow' : e instanceof TypeError ? 'net' : 'hub';
     } finally {
       loading = false;
     }
