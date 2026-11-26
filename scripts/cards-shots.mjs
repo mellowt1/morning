@@ -577,7 +577,7 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
   s = await ds(page);
   check(w.posts.length === 1 && w.posts[0].path === 'start' && JSON.stringify(w.posts[0].body) === JSON.stringify({ source: 'morning', task: 'task00000001' }),
     'dread: Start sends start once for a double tap, without a dread: ' + JSON.stringify(w.posts));
-  check(s.running && s.start === 'Return the lamp' && s.meta === 'Running since 13:00' && s.metaInk === 'rgb(33, 122, 75)' && !s.note && !s.acts.length && s.tilt === 'none',
+  check(s.running && s.start === 'Return the lamp' && s.meta === 'Running since 13:00' && s.metaInk === 'rgb(33, 120, 74)' && !s.note && !s.acts.length && s.tilt === 'none',
     'dread: the running strip, square, green Running since, no pick buttons: ' + JSON.stringify(s));
   check(s.q === 'How much do you dread it?' && s.group === 'dreadQ' && s.chips.join() === '1,2,3,4,5' && s.quiet.join() === 'Skip,Stop' && /Barlow Condensed/.test(s.chipFont),
     'dread: the question, five numbers in Barlow Condensed, Skip and Stop: ' + JSON.stringify(s));

@@ -13,7 +13,7 @@
   --card: #E7EAEE;     /* a rack */
   --inner: #DADFE5;    /* a recess in the rack (week days, Your turn) */
   --ink: #15181C;
-  --muted: #545E6B;    /* 5.5:1 on a rack */
+  --muted: #515A67;    /* 5.8:1 on a rack, 4.5:1 on the bay (was #545E6B: 4.28:1 there) */
   --rule: #CCD2D9;
   --rack-hi: #F6F7F9;
   --rack-lo: #B3BCC6;
@@ -31,7 +31,7 @@
   --h-ars: #D2363C;
   --h-blank: #BDB6A4;
   --accent: #2E9A63;
-  --accent-text: #217A4B;
+  --accent-text: #21784A; /* 4.5:1 on a rack (was #217A4B: 4.41:1) */
   --accent-fill: #247F51; /* behind white text: 5:1 */
   --accent-fill-press: #1C6A42;
   --on-accent: #FFFFFF;
@@ -1456,4 +1456,19 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
   #days .ev-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .facts .tile { grid-template-columns: 30px minmax(0, 1fr); column-gap: 9px; padding: 11px 10px; }
   .facts .tile-ico { width: 30px; height: 30px; }
+}
+
+/* ===================== Phone: 44 px to tap =====================
+ * Measured at 390x844 on 2026-11-25: these took a tap in less than 44 px (Open to-do app in 32).
+ * Nothing moves and nothing looks different: only the area that takes the tap grows, through an
+ * unseen ::after, or through padding that a margin gives back. */
+@media (max-width: 719.98px) {
+  .card-today .card-link { position: relative; padding: 13px 0; margin: -13px 0; }
+  .mail-subj { position: relative; padding: 12px 0; margin: -10px 0; }
+  .app-link, .apps-side, .view-switch .seg button, .wk-more, .wk-vac a, .ol-open, .or-past, .ol-past, .rest-list { position: relative; }
+  .app-link::after, .view-switch .seg button::after, .wk-more::after, .wk-vac a::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; margin-top: -22px; }
+  .apps-side::after { content: ''; position: absolute; top: 0; bottom: 0; left: -5px; right: -5px; }
+  /* Answer sits right under Past weeks: the button takes its own 44 px, the link grows upwards instead. */
+  .ol-open { z-index: 1; }
+  .ol-past::after { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; }
 }
