@@ -1,6 +1,6 @@
 /* Morning Screen on the shared kit (Phase 3, approved 2026-12-06). Built up in layers: the page
  * (phone first), the strip bay (2026-10-19, now dressed down to white cards on a light page),
- * then Focus (the PC, 1100 px and up).
+ * then Focus (the PC, 1100 px and up), then the kit's PC layout at the end of this file.
  * Colour means one thing (see the tokens): steel blue for what needs Paul, green only for what is
  * done, red for what is due now, greys for the rest. Barlow for words, Barlow Condensed for
  * figures. Motion runs on the kit's one curve and four timings; nothing overshoots or loops.
@@ -394,158 +394,9 @@ details.fold[open] > summary .tag::after { content: ''; }
 .r-old { animation: roll-out var(--t-move) var(--ease) forwards; }
 .r-new { animation: roll-in var(--t-move) var(--ease) both; }
 
-/* ---------- The sun: the date's full stop ----------
-   On the baseline while the sun is down; by day it lifts with the sun's height, up to
-   .3em at solar noon (--sy, set by app.js on the stop and on the date). */
-.sun-stop {
-  position: relative; display: inline-block;
-  width: .17em; height: .17em; margin: 0 .05em 0 .06em;
-  border-radius: 50%; background: var(--sun); vertical-align: baseline;
-  translate: 0 var(--sy, 0em);
-  transition: translate 1.2s cubic-bezier(.3, .7, .2, 1), opacity .8s ease;
-}
-.sun-stop.twi { opacity: .8; }
-.sun-stop.down { opacity: .55; }
-.nt, .nt *, .nt::before, .nt::after, .nt *::before, .nt *::after { transition: none !important; }
-
-/* ===== The Light motion (mv-light, picked 27 Sept 2026) =====
-   The sun breathes in a phrase of three (full, shallow, middle), 5.3 s each, 15.9 s in all:
-   a .9 s swell, a 2.7 s settle, a 1.7 s rest. Three layers swell together:
-     pool    .date::before      warm light on the paper behind the date: it brightens, never tints
-     warmth  .sun-stop::before  a gold film on the ink nearest the stop, only during a swell
-     core    .sun-stop::after   a soft corona on the disc itself
-   Twilight (sun 0 to -6 degrees, the page already dark): the pool becomes a still ember
-   under the date. Below -6 degrees nothing glows. The next event today sends one thin ring
-   off its dot every 8.1 s. Transform and opacity only; every gradient is painted once. */
-
-/* The pool: 4.8em x 2.8em, centred on the stop's resting centre (--sx, --st from app.js). */
-.date::before {
-  content: '';
-  position: absolute; z-index: -1; pointer-events: none;
-  left: calc(var(--sx, 1.328em) - 2.4em); top: calc(var(--st, .71em) - 1.4em);
-  width: 4.8em; height: 2.8em;
-  background: radial-gradient(closest-side,
-    rgba(255, 248, 232, 1) 0%,
-    rgba(255, 248, 232, .95) 12%,
-    rgba(255, 248, 232, .84) 25%,
-    rgba(255, 248, 232, .67) 38%,
-    rgba(255, 248, 232, .48) 50%,
-    rgba(255, 248, 232, .3) 62%,
-    rgba(255, 248, 232, .16) 73%,
-    rgba(255, 248, 232, .07) 83%,
-    rgba(255, 248, 232, .02) 92%,
-    rgba(255, 248, 232, 0) 100%);
-  opacity: 0;
-  transform: scale(.86);
-  translate: 0 var(--sy, 0em);
-  transition: opacity 3s ease, translate 1.2s cubic-bezier(.3, .7, .2, 1);
-}
-/* Promoted only while the pool breathes: at night it is invisible and holds no layer. */
-.date:has(.sun-stop.up)::before {
-  opacity: .6;
-  animation: mvl-pool 15.9s linear infinite;
-  will-change: transform, opacity;
-}
-/* Twilight: the ember. Flat, just under the baseline, gold on the dark ground, still. */
-.date:has(.sun-stop.twi)::before {
-  opacity: 1;
-  transform: none;
-  translate: 0 0;
-  background: radial-gradient(2.3em .5em at 50% 57%,
-    rgba(216, 174, 94, .2) 0%,
-    rgba(216, 174, 94, .14) 30%,
-    rgba(216, 174, 94, .065) 62%,
-    rgba(216, 174, 94, .02) 84%,
-    rgba(216, 174, 94, 0) 100%);
-}
-/* With the sun up the pool is gold at low strength, never a white blob. */
-:root .date:has(.sun-stop.up)::before {
-  background: radial-gradient(closest-side,
-    rgba(216, 174, 94, .2) 0%, rgba(216, 174, 94, .12) 40%,
-    rgba(216, 174, 94, .04) 75%, rgba(216, 174, 94, 0) 100%);
-}
-
-/* Warmth on the ink: 1.3em across, centred on the stop, painted over the digits. */
-.sun-stop::before {
-  content: '';
-  position: absolute; left: 50%; top: 50%;
-  width: 1.3em; height: 1.3em; margin: -.65em 0 0 -.65em;
-  border-radius: 50%; pointer-events: none;
-  background: radial-gradient(closest-side,
-    rgba(216, 174, 94, .3) 0%,
-    rgba(216, 174, 94, .22) 34%,
-    rgba(216, 174, 94, .09) 68%,
-    rgba(216, 174, 94, 0) 100%);
-  opacity: 0;
-}
-.sun-stop.up::before { animation: mvl-warm 15.9s linear infinite; will-change: opacity; }
-
-/* The core: a soft corona that swells with the breath and settles back under the disc. */
-.sun-stop::after {
-  content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(closest-side,
-    rgba(216, 174, 94, .9) 0%, rgba(216, 174, 94, .5) 50%, rgba(216, 174, 94, 0) 100%);
-  opacity: 0;
-}
-.sun-stop.up::after { animation: mvl-core 15.9s linear infinite; }
-
-/* The next event today: one thin ring leaves the dot every 8.1 s, then rests. Drawn at its
-   widest (26 px) and scaled down, so the 1.5 px stroke never thickens. */
-.nd.next::after {
-  content: ''; position: absolute; left: 50%; top: 50%;
-  width: 26px; height: 26px; margin: -13px 0 0 -13px;
-  box-sizing: border-box; border-radius: 50%;
-  border: 1.5px solid var(--ink);
-  opacity: 0;
-  transform: scale(.35);
-  animation: mvl-ping 8.1s linear 2.6s infinite;
-}
-
-@keyframes mvl-pool {
-  0%      { opacity: .25; transform: scale(.86); animation-timing-function: cubic-bezier(.22, .65, .3, 1); }
-  5.66%   { opacity: 1;   transform: scale(1);   animation-timing-function: cubic-bezier(.45, 0, .5, 1); }
-  22.64%  { opacity: .25; transform: scale(.86); }
-  33.333% { opacity: .25; transform: scale(.86); animation-timing-function: cubic-bezier(.22, .65, .3, 1); }
-  38.99%  { opacity: .6;  transform: scale(.93); animation-timing-function: cubic-bezier(.45, 0, .5, 1); }
-  55.97%  { opacity: .25; transform: scale(.86); }
-  66.667% { opacity: .25; transform: scale(.86); animation-timing-function: cubic-bezier(.22, .65, .3, 1); }
-  72.33%  { opacity: .82; transform: scale(.97); animation-timing-function: cubic-bezier(.45, 0, .5, 1); }
-  89.31%  { opacity: .25; transform: scale(.86); }
-  100%    { opacity: .25; transform: scale(.86); }
-}
-@keyframes mvl-warm {
-  0%      { opacity: 0;   animation-timing-function: cubic-bezier(.22, .65, .3, 1); }
-  5.66%   { opacity: 1;   animation-timing-function: cubic-bezier(.45, 0, .5, 1); }
-  20.5%   { opacity: 0; }
-  33.333% { opacity: 0;   animation-timing-function: cubic-bezier(.22, .65, .3, 1); }
-  38.99%  { opacity: .45; animation-timing-function: cubic-bezier(.45, 0, .5, 1); }
-  53.8%   { opacity: 0; }
-  66.667% { opacity: 0;   animation-timing-function: cubic-bezier(.22, .65, .3, 1); }
-  72.33%  { opacity: .75; animation-timing-function: cubic-bezier(.45, 0, .5, 1); }
-  87.2%   { opacity: 0; }
-  100%    { opacity: 0; }
-}
-@keyframes mvl-core {
-  0%      { opacity: 0;   transform: scale(1);   animation-timing-function: cubic-bezier(.22, .65, .3, 1); }
-  5.66%   { opacity: .55; transform: scale(2.4); animation-timing-function: cubic-bezier(.45, 0, .5, 1); }
-  22.64%  { opacity: 0;   transform: scale(1.5); }
-  22.65%  { opacity: 0;   transform: scale(1); }
-  33.333% { opacity: 0;   transform: scale(1);   animation-timing-function: cubic-bezier(.22, .65, .3, 1); }
-  38.99%  { opacity: .3;  transform: scale(2);   animation-timing-function: cubic-bezier(.45, 0, .5, 1); }
-  55.97%  { opacity: 0;   transform: scale(1.4); }
-  55.98%  { opacity: 0;   transform: scale(1); }
-  66.667% { opacity: 0;   transform: scale(1);   animation-timing-function: cubic-bezier(.22, .65, .3, 1); }
-  72.33%  { opacity: .45; transform: scale(2.2); animation-timing-function: cubic-bezier(.45, 0, .5, 1); }
-  89.31%  { opacity: 0;   transform: scale(1.5); }
-  89.32%, 100% { opacity: 0; transform: scale(1); }
-}
-/* 8.1 s: the ring leaves over 1.7 s, fading as it spreads, then 6.4 s of rest. */
-@keyframes mvl-ping {
-  0%    { transform: scale(.35); opacity: .85; animation-timing-function: cubic-bezier(.25, .7, .35, 1); }
-  7.5%  { transform: scale(.76); opacity: .55; animation-timing-function: cubic-bezier(.3, .45, .45, 1); }
-  21%   { transform: scale(1);   opacity: 0; }
-  100%  { transform: scale(1);   opacity: 0; }
-}
+/* The sun's full stop and its Light motion (2026-09-27) went with the big date on 2026-12-06: the
+   clock is the focal number now. The next event's dot is filled, with no ring (nothing loops). */
+.nd.next { background: var(--ink); border-color: var(--ink); }
 
 /* ---------- First light: the day's first open, once, then it holds ---------- */
 .first .date, .first .now, .first .clocks { animation: fade var(--t-sheet) var(--ease) both; }
@@ -559,13 +410,9 @@ details.fold[open] > summary .tag::after { content: ''; }
 @keyframes pop { from { transform: scale(.9); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Light without breath: while the sun is up the paper round the date holds a still warm
-     light; no warmth on the ink, no corona, no ring, no rolls. The ember is still anyway. */
-  .date::before, .sun-stop, .sun-stop::before, .sun-stop::after, .nd.next::after,
-  .r-new, .is-new::before, .pill.pop, .card-start, .park-toast, .pbtn { animation: none !important; transition: none !important; }
+  /* Reduced motion: no transforms and no slides; opacity and colour only, in 150 ms (the tokens). */
+  .r-new, .is-new::before, .pill.pop { animation-name: fade !important; }
   .r-old { display: none; }
-  .date:has(.sun-stop.up)::before { opacity: .6; transform: scale(.93); will-change: auto; }
-  .sun-stop.up::before, .sun-stop.up::after, .nd.next::after { opacity: 0; }
 }
 
 /* ---------- Sundays: the Week view (Sunday reset) ----------
@@ -877,8 +724,6 @@ details.fold[open] > summary .tag::after { content: ''; }
 @media (min-width: 1100px) {
   .readouts { flex: 1; min-width: 0; max-width: 900px; margin: 0 32px 0 auto; display: grid; grid-template-columns: repeat(var(--ro, 3), minmax(0, 1fr)) minmax(0, 1.3fr); gap: 12px; align-self: center; }
   .readouts[hidden] { display: none; }
-  .page:has(#readouts:not([hidden])) .say { display: none; }
-  .head { align-items: center; }
 }
 .ro { min-width: 0; padding: 12px 16px 14px; background: var(--card); border-radius: var(--r-2); box-shadow: none; }
 .ro-k { display: block; font-size: 14px; font-weight: 600; color: var(--muted); }
@@ -1330,181 +1175,263 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
 .rk-bar i { display: block; height: 100%; background: var(--done); }
 .rk-n { font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-size: 18px; font-weight: 600; text-align: right; }
 
-/* ===================== Focus (PC, 1100 px and up), picked 2026-11-04 =====================
- * One thing first, about four groups, space instead of boxes, the rest one tap away.
- * Left: Start with, the rest of Today, the next thing. Right: the coming days (Coming up).
- * Bottom: the tray, one chip per card that is not about now; a chip opens its card as a panel.
- * The phone keeps the stacked cards. */
-.next-line, .tray, .facts { display: none; }
-.tile-ico, .tskill { display: none; }
+/* ===================== The kit's layout (Phase 3, approved 2026-12-06) =====================
+ * From the approved mockup (Claude Design canvas, Phase 2), in place of Focus (2026-11-04).
+ * The head on every width: the date as a small line, The Hague's time as the big number, one line
+ * about the day, the apps; Miami and Guayaquil on the right. The PC (1100 px and up): two columns
+ * (Start with and the rest of Today | Coming up, a rail from now), the day's facts in one row under
+ * both, and the tray along the bottom edge; every other card opens from the tray as a panel. The
+ * phone is one column in the same order: the head, Start with, Today, Coming up, the facts, the rest.
+ * Selectors under .head are doubled on purpose, so they win over the older header rules above. */
+
+.next-line, .tray { display: none; }
+.tskill { display: none; }
+.due-text { color: var(--due-text); }
+
+/* ---------- The head, every width ---------- */
+.head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "date clocks" "now clocks" "say say" "apps apps";
+  align-items: start; column-gap: 16px; row-gap: 4px; padding: 6px 10px 2px; isolation: auto; }
+.head > .date { grid-area: date; margin: 0; font: 400 15px/1.3 'Barlow', system-ui, sans-serif; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
+.head > .now { grid-area: now; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; min-width: 0; }
+.head .clock-here { margin: 0; font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-size: 64px; font-weight: 700; line-height: .95; letter-spacing: -.01em; color: var(--ink); }
+.head .stale { order: 0; flex: none; margin: 0; padding: 4px 10px; border-radius: var(--r-pill); background: var(--amber-bg); color: var(--amber-ink); font-size: 13px; font-weight: 600; text-align: left; white-space: nowrap; }
+.head > .say { grid-area: say; margin: 0; padding: 4px 0 0; font-size: 17px; font-weight: 400; line-height: 1.35; color: var(--ink-2); }
+.head > .apps { grid-area: apps; padding: 8px 0 0; margin: 0; }
+.head > .readouts { display: none !important; }
+.head > .clocks { grid-area: clocks; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding-top: 24px; }
+.head .clock { display: flex; flex-direction: row; align-items: baseline; gap: 6px; text-align: right; }
+.head .clock-label { font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.head .clock-time { font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-size: 20px; font-weight: 600; color: var(--ink); }
+
+/* Every tap presses in (the kit): the apps, the side words, the links, Start with. */
+.apps-side, .card-link, .more-link, .tchip, .panel-x { transition: transform var(--t-press) var(--ease), color var(--t-press) var(--ease), background-color var(--t-press) var(--ease); }
+.apps-side:active, .card-link:active, .more-link:active, .tchip:active, .panel-x:active, .seg button:active, .rest-chip:active, .dh-name:active, .wk-more:active { transform: scale(var(--press)); }
+.card-start { transition: transform var(--t-press) var(--ease); }
+
+/* ---------- The day's facts, every width: small white cards, each with its own small icon ---------- */
+.facts { display: block; }
+.facts[hidden] { display: none; }
+.facts .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 0; }
+.facts .tile { display: grid; grid-template-columns: 20px minmax(0, 1fr); grid-template-areas: "ico label" "value value" "sub sub"; align-items: center;
+  column-gap: 8px; row-gap: 3px; padding: 12px 14px; background: var(--card); color: var(--ink); border: 0; border-radius: var(--r-2); box-shadow: none; --tint: #EEF0F3; --tint-ink: var(--muted); }
+.facts .tile-ico { grid-area: ico; display: grid; place-items: center; width: 20px; height: 20px; border-radius: var(--r-1); background: var(--tint); color: var(--tint-ink); }
+.facts .tile-ico svg { width: 14px; height: 14px; }
+.facts .tile-ico img { width: 20px; height: 20px; border-radius: 5px; }
+.facts .tile-label { grid-area: label; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.facts .tile-value { grid-area: value; font-size: 17px; font-weight: 600; line-height: 1.25; -webkit-line-clamp: 2; }
+.facts .tile-sub { grid-area: sub; font-size: 14px; color: var(--muted); }
+.facts .tile .accent-text { color: var(--accent-text); }
+.facts .tile[data-k="dinner"], .facts .tile[data-k="dough"] { --tint: #FDEBDD; --tint-ink: #B4541A; }
+.facts .tile[data-k="eating-out"] { --tint: #FBE4E6; --tint-ink: #A3313A; }
+.facts .tile[data-k="bins"] { --tint: #E0F1E5; --tint-ink: #2E7D4F; }
+.facts .tile[data-k="cleaning"] { --tint: #ECE6F7; --tint-ink: #6A4BB0; }
+.facts .tile[data-k="birthday"] { --tint: #FCEBD0; --tint-ink: #A0620A; }
+.facts .tile[data-k="countdown"] { --tint: #E3EEF9; --tint-ink: #2F64A3; }
+.facts .tile[data-k="chases-due"] { --tint: #F7EAD0; --tint-ink: #8A5300; }
+.facts .tile[data-k="yesterday"] { --tint: #E2F3EA; --tint-ink: var(--done-text); }
+
+/* ---------- The phone: one column in the PC's order ---------- */
+@media (max-width: 719.98px) {
+  #start { order: 1; } .card-today { order: 2; } #coming { order: 3; } .cols > .facts { order: 4; }
+  #decide, #restless { order: 5; } #projects { order: 6; } #waiting { order: 7; } #intake, #spend { order: 8; }
+  #lift { order: 9; } #hiscores { order: 10; } #feed { order: 11; } #parked { order: 12; } #arsenal { order: 13; }
+  .card-start { padding: 8px 10px; }
+  .card-start .num { font-size: 15px; color: var(--accent-text); }
+}
+@media (min-width: 720px) {
+  .head { padding: 0 6px; row-gap: 6px; }
+  .head .clock-here { font-size: 80px; }
+  .head > .say { font-size: 19px; }
+  .head > .clocks { flex-direction: row; gap: 28px; padding-top: 26px; }
+  .head .clock { flex-direction: column; align-items: flex-end; gap: 0; }
+  .head .clock-label { font-size: 14px; }
+  .head .clock-time { font-size: 26px; }
+  .cols > .facts { break-inside: avoid; margin-bottom: 16px; }
+}
+
+/* ---------- The panels' ×: only on a panel (the PC) ---------- */
+.panel-x, .panel-head { display: none; }
+
 @media (min-width: 1100px) {
-  :root, :root[data-theme] { --ground: #EEF0F3; --card: #FFFFFF; --inner: #F1F3F5; --rule: #D9DEE4; }
-  .page { max-width: 1320px; padding: 36px 56px 120px; gap: 22px; }
+  /* The page: the mockup's 96 px sides at 1440 wide, less on a smaller screen; room at the foot for the tray. */
+  :root, :root[data-theme] { --pad-x: clamp(40px, 6.667vw, 96px); }
+  .page { max-width: 1440px; padding: 44px var(--pad-x) calc(var(--tray-h, 72px) + 32px); gap: 32px; }
 
-  /* The head: the date on the left, the clocks on the right, nothing between. */
-  .readouts { display: none !important; }
-  .page .say { display: none; }
-  .head { padding: 0; align-items: flex-start; }
-  .date { font-size: 52px; }
-  .clock-here { font-size: 64px; }
+  /* The head: the clock is the loudest number on the page. */
+  .head { grid-template-areas: "date clocks" "now clocks" "say clocks" "apps clocks"; column-gap: 32px; row-gap: 6px; padding: 0; align-items: start; }
+  .head > .date { font-size: 16px; }
+  .head .clock-here { font-size: 96px; }
+  .head > .say { padding: 0; font-size: 20px; }
+  .head > .clocks { gap: 32px; padding-top: 30px; }
+  .head .clock-label { font-size: 14px; }
+  .head .clock-time { font-size: 30px; }
+  .head .stale { align-self: center; }
 
-  /* The apps: icons only (names on hover), the side pages as quiet words after them. */
-  .apps { padding: 0; margin-top: -6px; }
-  .apps-main { display: flex; gap: 12px; flex: 0 1 auto; }
-  .app-link { width: 46px; height: 46px; padding: 0; justify-content: center; background: transparent; box-shadow: none; border-radius: var(--r-1); }
+  /* The apps: quiet icons under the line, names on hover, the side pages as words after them. */
+  .head > .apps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 8px 0 0; }
+  .apps-main { display: flex; gap: 6px; flex: 0 1 auto; }
+  .app-link { width: var(--tap); height: var(--tap); padding: 0; justify-content: center; background: transparent; box-shadow: none; border-radius: var(--r-2); }
   .app-link:hover { background: var(--card); }
   .app-link .chip-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .app-link .chip-ico { width: 38px; height: 38px; border-radius: var(--r-1); }
-  .apps-more { margin-left: 18px; }
-  .apps-side { font-size: 16px; font-weight: 500; min-height: 46px; }
+  .app-link .chip-ico { width: 34px; height: 34px; border-radius: 8px; }
+  .apps-more { margin-left: 4px; }
+  .apps-side { min-height: var(--tap); font-size: 15px; font-weight: 500; color: var(--muted); }
 
-  /* Two columns: now on the left, the coming days on the right. */
-  .cols { display: grid; columns: auto; grid-template-columns: minmax(0, 1fr) 390px; grid-template-areas: "a c"; grid-template-rows: auto; gap: 96px; width: 100%; margin: 18px 0 0; align-items: start; }
-  .col { display: flex; flex-direction: column; gap: 30px; }
-  /* Start with, then the next thing (it has a clock on it), then the rest of Today. */
+  /* Two columns: now on the left, Coming up on the right; the facts in one row under both. */
+  .cols { display: grid; columns: auto; grid-template-columns: minmax(0, 1fr) 400px; grid-template-areas: "a c" "f f"; grid-template-rows: auto auto;
+    column-gap: 72px; row-gap: 36px; width: 100%; margin: 0; align-items: start; }
+  .cols:has(#intake[hidden]) { grid-template-areas: "a c" "f f"; grid-template-rows: auto auto; }
+  .cols:has(#intake[hidden]) > .col-c, .col-c { display: flex; }
+  .col { display: flex; flex-direction: column; gap: 28px; }
+  .col-a { grid-area: a; }
   .col-a > * { order: 4; }
   .col-a > .card-start { order: 1; }
-  .col-a > .next-line { order: 2; }
   .col-a > .card-today { order: 3; }
-  .col-a { grid-area: a; }
-  .col-c { grid-area: c; align-self: start; }
+  .col-c { grid-area: c; align-self: start; gap: 14px; }
+  .cols > .facts { grid-area: f; margin: 0; }
   .col-d, .col-e { display: contents; }
   .cols > .col > .card, .cols > .card { margin-bottom: 0; }
   .week-band { display: none !important; }
-  .cols:has(#intake[hidden]) { grid-template-areas: "a c"; grid-template-rows: auto; }
-  .cols:has(#intake[hidden]) > .col-c { display: flex; }
 
-  /* Start with: big words on the page, not a strip in a rack. The dial sits right of the buttons. */
+  /* Start with: the label in steel (it needs Paul), Open on the right, the task as big words. */
   .card-start { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "link link" "acts dial";
     column-gap: 24px; row-gap: 18px; align-items: center; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; transform: none; }
-  .card-start:has(.start-link:hover), .card-start:has(.start-link:active) { background: none; transform: none; }
-  .card-start .start-link { grid-area: link; gap: 8px; }
-  .card-start .start-text { font-size: 56px; line-height: 1.02; text-wrap: balance; }
-  .card-start.is-out .start-text { font-size: 36px; }
+  .card-start:has(.start-link:hover) { background: none; }
+  .card-start:has(.start-link:active) { background: none; transform: scale(var(--press)); }
+  :root[data-off~="energy"] .card-start { grid-template-areas: "link link"; }
+  .card-start .start-link { grid-area: link; gap: 10px; }
+  .card-start .num { align-items: baseline; padding: 0; font-size: 15px; font-weight: 600; letter-spacing: .02em; color: var(--accent-text); }
+  .card-start .start-go, .card-start .start-note { font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+  .card-start .start-text { font-size: 64px; line-height: 1; letter-spacing: 0; text-wrap: balance; }
+  .card-start.is-out .start-text { font-size: 40px; }
+  .start-meta { font-size: 17px; color: var(--muted); }
   .start-dial { grid-area: dial; display: flex; align-items: center; gap: 12px; }
-  .start-dial .dial { display: flex; gap: 2px; padding: 3px; background: var(--card); box-shadow: 0 1px 0 var(--rule); }
+  .start-dial .dial { display: flex; gap: 2px; padding: 3px; background: var(--card); box-shadow: none; }
   .start-dial .dial-btn { min-height: 34px; padding: 0 12px; flex-direction: row; gap: 6px; font-size: 15px; }
   .start-dial .dial-btn svg { display: none; }
   .start-acts { grid-area: acts; padding: 0; }
   .start-acts .pbtn:not(.pbtn-today) { background: transparent; box-shadow: inset 0 0 0 1px var(--btn-rule); }
   .start-dread, .start-music { grid-column: 1 / -1; }
-  /* The energy dial switched off (app.js OFF): no pick buttons and no dial, so no empty row under the words. */
-  :root[data-off~="energy"] .card-start { grid-template-areas: "link link"; }
 
-  /* Today: a plain list with rules, the count beside the heading, the facts as one quiet line. */
+  /* Then today: "Then today · 4 of 6 left" over a rule, Open To-do on the right, 52 px rows. */
   .card-today { padding: 0; background: none; box-shadow: none; border-radius: 0; }
-  .card-today .card-head { padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
-  .today-count { margin-left: 10px; font-size: 16px; font-weight: 500; color: var(--muted); }
+  .card-today .card-head { align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+  .card-today .card-head .num { padding: 0; font-size: 15px; font-weight: 600; color: var(--muted); }
+  .card-today .head-ico { display: none; }
+  .today-count { margin: 0; font-size: 15px; font-weight: 600; color: var(--muted); }
   .today-count:empty { display: none; }
-  /* Bullets: the skill the task trains as a green silhouette (the icon is the mask), else a green dot. */
-  .card-today .rows { padding-top: 6px; }
-  .card-today .rows .task { gap: 14px; padding: 8px 0; font-size: 23px; border: 0; }
+  .card-today .card-link { padding: 12px 0; margin: -12px 0; font-family: 'Barlow', system-ui, sans-serif; font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+  .card-today .card-link:hover { color: var(--ink); }
+  .card-today .rows { padding-top: 0; }
+  .card-today .rows > * + * { border-top: 0; }
+  .card-today .rows .task { min-height: var(--row); padding: 6px 0; gap: 14px; font-size: 22px; line-height: 1.3; border: 0; }
   .card-today .rows .task::before { display: none; }
   .card-today .task-name { font-weight: 400; }
-  .tskill { display: grid; place-items: center; flex: none; width: 24px; height: 24px; }
-  .tskill::after { content: ''; width: 22px; height: 22px; background: var(--accent-fill); -webkit-mask: var(--sk) center / contain no-repeat; mask: var(--sk) center / contain no-repeat; }
-  .tskill-none::after { width: 8px; height: 8px; border-radius: 50%; -webkit-mask: none; mask: none; opacity: .55; }
+  .card-today .tmeta { font-family: 'Barlow', system-ui, sans-serif; font-size: 15px; font-weight: 500; letter-spacing: 0; }
+  .card-today .row.empty { min-height: var(--row); align-items: center; padding: 0; font-size: 20px; }
+  .card-today .more-link { min-height: var(--tap); font-family: 'Barlow', system-ui, sans-serif; font-size: 15px; font-weight: 500; color: var(--muted); }
+  /* Bullets: the skill the task trains as a grey silhouette (the icon is the mask), else an empty grey ring.
+     Grey: an open to-do is not done, and it is not asking for anything. */
+  .tskill { display: grid; place-items: center; flex: none; width: 22px; height: 22px; }
+  .tskill::after { content: ''; width: 22px; height: 22px; background: var(--glyph); -webkit-mask: var(--sk) center / contain no-repeat; mask: var(--sk) center / contain no-repeat; }
+  .tskill-none::after { width: 18px; height: 18px; border-radius: 50%; background: none; box-shadow: inset 0 0 0 2px var(--ring); -webkit-mask: none; mask: none; }
 
-  /* The day's facts: small cards, each with its own icon and colour. */
-  .facts { display: block; }
-  .facts[hidden] { display: none; }
-  .col-c > .facts { order: 0; }
-  .col-c > #coming { order: 1; }
-  .facts .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
-  .facts .tile { display: grid; grid-template-columns: 34px minmax(0, 1fr); grid-template-areas: "ico label" "ico value" "ico sub"; column-gap: 10px; row-gap: 1px; align-content: center;
-    padding: 11px 12px; background: var(--card); border: 0; border-radius: var(--r-2); box-shadow: 0 1px 0 var(--rule); --tint: #EEF0F3; --tint-ink: var(--muted); }
-  .facts .tile-ico { grid-area: ico; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-1); background: var(--tint); color: var(--tint-ink); align-self: center; }
-  .facts .tile-ico img { width: 24px; height: 24px; border-radius: var(--r-1); }
-  .facts .tile-label { grid-area: label; font-size: 13px; font-weight: 500; color: var(--muted); }
-  .facts .tile-value { grid-area: value; font-size: 17px; font-weight: 600; line-height: 1.2; -webkit-line-clamp: 2; }
-  .facts .tile-sub { grid-area: sub; font-size: 13px; color: var(--muted); }
-  .facts .tile[data-k="dinner"], .facts .tile[data-k="dough"] { --tint: #FDEBDD; --tint-ink: #B4541A; }
-  .facts .tile[data-k="eating-out"] { --tint: #FBE4E6; --tint-ink: #A3313A; }
-  .facts .tile[data-k="bins"] { --tint: #E0F1E5; --tint-ink: #2E7D4F; }
-  .facts .tile[data-k="cleaning"] { --tint: #ECE6F7; --tint-ink: #6A4BB0; }
-  .facts .tile[data-k="birthday"] { --tint: #FCEBD0; --tint-ink: #A0620A; }
-  .facts .tile[data-k="countdown"] { --tint: #E3EEF9; --tint-ink: #2F64A3; }
-  .facts .tile[data-k="chases-due"] { --tint: #F7EAD0; --tint-ink: #8A5300; }
+  /* Coming up: a rail from now. A thin line, a dot and "now" on top, then one event per line. */
+  #coming { display: flex; flex-direction: column; gap: 14px; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+  #coming > .num { padding: 0; border: 0; font-size: 15px; font-weight: 600; color: var(--muted); }
+  #days.rows > * + * { border-top: 0; }
+  .rail { position: relative; display: flex; flex-direction: column; padding-left: 22px; }
+  .rail::before { content: ''; position: absolute; left: 5px; top: 8px; bottom: 8px; width: 2px; background: var(--rule); }
+  .rail-now { position: relative; display: flex; align-items: center; gap: 10px; height: 30px; font-size: 14px; font-weight: 600; color: var(--ink); }
+  .rail-now::before { content: ''; position: absolute; left: -22px; top: 9px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); }
+  .rail-now::after { content: ''; flex: 1; height: 1px; background: var(--ink); }
+  .cu { position: relative; display: flex; align-items: center; gap: 16px; min-width: 0; height: 56px; }
+  .cu-time { flex: none; width: 96px; font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-size: 22px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .cu-today .cu-time { color: var(--ink); }
+  .cu-title { flex: 1; min-width: 0; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cu-title .crest { width: 18px; height: 18px; margin-right: 6px; object-fit: contain; vertical-align: -2px; }
+  .cu-side { flex: none; font-size: 14px; color: var(--muted); white-space: nowrap; }
+  .cu-side.near-text { color: var(--amber-ink); }
+  .cu-empty { font-size: 18px; color: var(--muted); }
+  .cu.is-new::before { left: -18px; top: 50%; }
+  .cu-more { margin: 2px 0 0 22px; font-size: 15px; color: var(--muted); }
+  #coming .card-foot { padding: 0 0 0 22px; font-size: 14px; }
 
-  /* The next thing. */
-  .next-line { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 12px; font-size: 22px; }
-  .next-line[hidden] { display: none; }
-  .nl-when { font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-size: 34px; font-weight: 600; line-height: 1; }
-  .next-line .crest { width: 20px; height: 20px; object-fit: contain; align-self: center; }
-  .nl-side { color: var(--muted); white-space: nowrap; }
+  /* The facts: one row across the page. Five share the width at 1440 as in the mockup; the
+     narrower minimum keeps a sixth or seventh (a chase due, a night out) on the same row, so the
+     page still ends above the tray (7 fit at 1440, 6 at 1280, 5 at 1100). */
+  .facts .tiles { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
+  .facts .tile { padding: 16px 18px; row-gap: 4px; }
+  .facts .tile-value { font-size: 20px; line-height: 1.25; -webkit-line-clamp: 1; }
+  /* Under 1280: a little less gap and padding. */
+  @media (max-width: 1279px) {
+    .facts .tiles { gap: 12px; }
+    .facts .tile { padding: 14px; }
+    .facts .tile-value { font-size: 18px; }
+  }
 
-  /* The coming days: a rail of days, no box. */
-  #coming { display: flex; padding: 0; background: none; box-shadow: none; border-radius: 0; }
-  #coming > .num { padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
-  #days .ev { grid-template-columns: 52px 52px minmax(0, 1fr); padding: 11px 0; font-size: 18px; border-top: 1px solid var(--rule); }
-  #days .ev:first-child { border-top: 0; }
-  #days .ev.same { border-top: 0; padding-top: 0; }
-  #days .ev-day { grid-column: 1; grid-row: 1; font-family: 'Barlow Condensed', 'Barlow', sans-serif; color: var(--muted); }
-  #days .ev-time { grid-column: 2; grid-row: 1; text-align: left; font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-weight: 600; font-size: 17px; color: var(--muted); }
-  #days .ev-title { grid-column: 3; grid-row: 1; }
-
-  /* The cards behind the tray: out of the page until their chip opens one, then a panel above the row. */
-  #projects, #waiting, #intake, #feed, #parked, #arsenal, #lift, #hiscores, #restless, #decide { display: none !important; }
+  /* The cards behind the tray: out of the page until their chip opens one as a panel above the row. */
+  #projects, #waiting, #intake, #feed, #parked, #arsenal, #lift, #hiscores, #restless, #decide, #spend { display: none !important; }
   .page[data-open="restless"] #restless:not([hidden]), .page[data-open="decide"] #decide:not([hidden]),
   .page[data-open="projects"] #projects:not([hidden]), .page[data-open="waiting"] #waiting:not([hidden]),
-  .page[data-open="intake"] #intake:not([hidden]), .page[data-open="feed"] #feed:not([hidden]),
-  .page[data-open="parked"] #parked:not([hidden]), .page[data-open="arsenal"] #arsenal:not([hidden]) {
-    display: flex !important; position: fixed; z-index: 30; left: 0; right: 0; bottom: calc(var(--tray-h, 72px) + 14px); width: min(680px, calc(100vw - 96px)); margin: 0 auto;
-    max-height: calc(100vh - var(--tray-h, 72px) - 80px); overflow: auto; padding: 22px 26px 14px; background: var(--card); border-radius: var(--r-2);
-    box-shadow: 0 18px 48px rgba(21, 24, 28, .22), 0 0 0 1px var(--rule); animation: panel-in .18s ease-out both; }
-  .page[data-open="arsenal"] #arsenal:not([hidden]) { flex-direction: row; padding: 20px 26px; }
+  .page[data-open="intake"] #intake:not([hidden]), .page[data-open="spend"] #spend:not([hidden]),
+  .page[data-open="feed"] #feed:not([hidden]), .page[data-open="parked"] #parked:not([hidden]),
+  .page[data-open="arsenal"] #arsenal:not([hidden]),
+  .page[data-closing="restless"] #restless:not([hidden]), .page[data-closing="decide"] #decide:not([hidden]),
+  .page[data-closing="projects"] #projects:not([hidden]), .page[data-closing="waiting"] #waiting:not([hidden]),
+  .page[data-closing="intake"] #intake:not([hidden]), .page[data-closing="spend"] #spend:not([hidden]),
+  .page[data-closing="feed"] #feed:not([hidden]), .page[data-closing="parked"] #parked:not([hidden]),
+  .page[data-closing="arsenal"] #arsenal:not([hidden]) {
+    display: flex !important; flex-direction: column; position: fixed; z-index: 30; left: 0; right: 0; bottom: calc(var(--tray-h, 72px) + 14px);
+    width: min(680px, calc(100vw - 96px)); margin: 0 auto; max-height: calc(100vh - var(--tray-h, 72px) - 80px); overflow: auto;
+    padding: 20px 24px 16px; background: var(--card); border-radius: var(--r-3);
+    box-shadow: 0 18px 48px rgba(21, 24, 28, .16), 0 0 0 1px var(--rule);
+    animation: sheet-in var(--t-sheet) var(--ease) both; }
+  /* Leaving: the exit is quicker, and the panel takes no clicks on its way out. */
+  .page[data-closing="restless"] #restless:not([hidden]), .page[data-closing="decide"] #decide:not([hidden]), .page[data-closing="projects"] #projects:not([hidden]),
+  .page[data-closing="waiting"] #waiting:not([hidden]), .page[data-closing="intake"] #intake:not([hidden]), .page[data-closing="spend"] #spend:not([hidden]),
+  .page[data-closing="feed"] #feed:not([hidden]), .page[data-closing="parked"] #parked:not([hidden]), .page[data-closing="arsenal"] #arsenal:not([hidden]) {
+    z-index: 29; pointer-events: none; animation: sheet-out var(--t-exit) var(--ease) both; }
+  /* The title row: the heading in ink, its note, and room on the right for the ×. */
+  .page[data-open] .card > .card-head, .page[data-closing] .card > .card-head { align-items: center; min-height: var(--tap); padding: 0 52px 6px 0; }
+  .page[data-open] .card > .card-head .num, .page[data-closing] .card > .card-head .num { padding: 0; font-size: 18px; font-weight: 600; color: var(--ink); }
+  .page[data-open] .card > .panel-x, .page[data-closing] .card > .panel-x { display: grid; place-items: center; position: absolute; top: 14px; right: 14px; z-index: 1;
+    width: var(--tap); height: var(--tap); padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .panel-x::before { content: ''; position: absolute; width: 32px; height: 32px; border-radius: 50%; background: var(--inner); transition: background-color var(--t-press) var(--ease); }
+  .panel-x svg { position: relative; }
+  .panel-x:hover { color: var(--ink); }
+  .panel-x:hover::before { background: #E4E7EB; }
+  .panel-x:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 0; }
+  /* Arsenal: its own head in the panel, then the crest beside the match. */
+  .page[data-open="arsenal"] #arsenal:not([hidden]), .page[data-closing="arsenal"] #arsenal:not([hidden]) { display: grid !important; grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-areas: "head head" "crest body"; column-gap: 14px; row-gap: 8px; align-items: center; padding: 20px 24px 22px; }
+  #arsenal > .panel-head { grid-area: head; display: flex; }
+  #arsenal > .fx-crest { grid-area: crest; }
+  #arsenal > .fx { grid-area: body; }
 
-  /* The tray: a still row along the bottom edge. */
-  .tray { display: flex; position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; justify-content: center; flex-wrap: wrap; gap: 4px 6px;
-    padding: 14px 56px 18px; background: var(--ground); border-top: 1px solid var(--rule); }
+  /* The tray: a still row along the bottom edge, in line with the page, a rule above it. */
+  .tray { display: flex; position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; max-width: 1440px; margin: 0 auto; align-items: center; flex-wrap: wrap; gap: 0 4px;
+    padding: 5px var(--pad-x) 22px; background: var(--ground) linear-gradient(var(--rule), var(--rule)) center top / calc(100% - 2 * var(--pad-x)) 1px no-repeat; border: 0; }
   .tray[hidden] { display: none; }
-  /* Words, not tiles: only the open one and the ones asking for you stand out. */
-  .tchip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--r-1); background: transparent;
-    color: var(--ink); font: 500 17px/1 'Barlow', system-ui, sans-serif; text-decoration: none; cursor: pointer; }
-  .tchip:hover { background: var(--card); }
-  .tchip:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-  .tchip b { font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-size: 19px; font-weight: 700; }
+  /* Plain words with the figure in bold; what needs Paul is a steel outline pill, the open one an ink pill.
+     Every chip takes a 44 px tap; a pill is drawn 36 px tall inside it. */
+  .tchip { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 12px; border: 0; border-block: 4px solid transparent; border-radius: var(--r-pill);
+    background: transparent; background-clip: padding-box; color: var(--muted); font: 400 15px/1 'Barlow', system-ui, sans-serif; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .tchip:hover { color: var(--ink); opacity: 1; }
+  .tchip:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+  .tchip b { font-family: 'Barlow', system-ui, sans-serif; font-size: 15px; font-weight: 600; color: var(--ink); transition: color var(--t-press) var(--ease); }
   .tchip .chip-ico { width: 20px; height: 20px; object-fit: contain; }
   .tchip .disc { flex: none; }
-  .tchip-sub { color: var(--muted); }
-  .tchip.on { background: var(--card); box-shadow: inset 0 0 0 1.5px var(--accent-fill); }
-  .tchip[aria-expanded="true"] { background: var(--ink); color: #fff; box-shadow: none; }
-  .tchip[aria-expanded="true"] .tchip-sub, .tchip[aria-expanded="true"] .near-text { color: #D5DAE0; }
+  .tchip .near-text { font-weight: 600; color: var(--amber-ink); }
+  .tchip .tchip-sub { color: var(--muted); }
+  .tchip.on { background-color: var(--card); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .tchip.on .pill { padding: 0; background: none; color: var(--accent-text); font: 500 13px/1 'Barlow', system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+  .tchip[aria-expanded="true"] { background-color: var(--ink); box-shadow: none; color: #fff; }
+  .tchip[aria-expanded="true"] b, .tchip[aria-expanded="true"] .tchip-sub, .tchip[aria-expanded="true"] .near-text, .tchip[aria-expanded="true"] .pill { color: #fff; }
   .foot { display: none; }
 }
-@keyframes panel-in { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
-@media (prefers-reduced-motion: reduce) { .page[data-open] .card { animation: none !important; } }
-
-/* Focus, the type pass (2026-11-04): one type scale (13 / 15 / 18 / 23 / 34 / 56, date 52), four text colours, one line per event, line height 1.45. */
-@media (min-width: 1100px) {
-  :root, :root[data-theme] { --paper-ink: var(--ink); --paper-2: var(--muted); --paper-green: var(--accent-text); }
-  /* 2. One loudest thing: the clock steps back. */
-  .clock-here { font-size: 48px; }
-  .clock-time { font-size: 23px; }
-  .clock-label, .eyebrow { font-size: 15px; }
-  /* 1. The scale. */
-  .num, .card-link, .today-count, .apps-side, .card-note, .start-note, .start-go, .start-meta { font-size: 15px; }
-  .start-meta { color: var(--muted); }
-  .pbtn, .dial-btn, .start-acts .pbtn { font-size: 15px; }
-  .card-today .rows .task, .next-line { font-size: 23px; }
-  .nl-when { font-size: 34px; }
-  .tchip, #days .ev, #days .ev-time, .facts .tile-value, .more-link { font-size: 18px; }
-  .tchip b { font-size: 18px; }
-  .facts .tile-label, .facts .tile-sub { font-size: 13px; }
-  /* 3. One line per event: the place is on hover in Day, not here. */
-  #days .place { display: none; }
-  /* 4. Four text colours: ink, grey, green, amber. */
-  .tile-sub, .nl-side, #days .ev-day, #days .ev-time, .card-today .num, #coming .num, .tchip-sub, .apps-side, .card-link { color: var(--muted); }
-  .card-today .num, #coming .num { color: var(--muted); }
-  /* 5. Room between lines that wrap. */
-  .card-today .rows .task, #days .ev, .facts .tile-value { line-height: 1.45; }
-}
-/* One line per event, and room for Sint Sebastiaen in the house cards. */
-@media (min-width: 1100px) {
-  #days .ev-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .facts .tile { grid-template-columns: 30px minmax(0, 1fr); column-gap: 9px; padding: 11px 10px; }
-  .facts .tile-ico { width: 30px; height: 30px; }
-}
+@keyframes sheet-in { from { opacity: 0; translate: 0 calc(12px * var(--dist)); } }
+@keyframes sheet-out { to { opacity: 0; translate: 0 calc(10px * var(--dist)); } }
 
 /* ===================== Phone: 44 px to tap =====================
  * Measured at 390x844 on 2026-11-25: these took a tap in less than 44 px (Open to-do app in 32).

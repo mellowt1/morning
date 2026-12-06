@@ -5,14 +5,15 @@
  * says "As of 07:52". It refreshes when it becomes visible again and every ten minutes
  * while open. All times are shown in The Hague's time, whatever the device says.
  *
- * Layout: a greeting, the date with the sun as its full stop, the Oracle's question of the week
- * while it is open (one line), one sentence about the day, then the cards. Start with (the loudest thing), Time to decide (a task passed on 5+ times), Today (fact tiles, the next three to-dos),
- * Waiting on, Read for you, the week (PC), Projects, Arsenal, Lately and Hiscores. (Desk moved into To-do, 2026-10-19.)
+ * Layout (the kit, approved 2026-12-06): the date as a small line, The Hague's time as the big
+ * number, one line about the day (bins, a birthday, the gym), the apps; the Oracle's question of
+ * the week while it is open (one line); then Start with (the loudest thing), the rest of Today,
+ * Coming up, the day's facts, and the rest (Time to decide, Projects, Read for you, Lately, Parked,
+ * Arsenal...) in the PC's tray, or as cards on the phone. (Desk moved into To-do, 2026-10-19.)
  *
- * Motion ("Alive", approved 27 Sept 2026 through the prototype): the clock rolls on the
- * minute, the sun's full stop climbs with the real sun and breathes light while it is up,
- * the next event's dot sends a ring every 8.1 s, the day's first open plays once, and rows
- * that are new since the page was last hidden get a green tick. Nothing else moves.
+ * Motion (the kit): the clock's changed digits roll on the minute, the day's first open fades
+ * in once, panels glide in and out, a tap presses in, and rows that are new since the page was
+ * last hidden get a steel tick. Nothing overshoots and nothing loops.
  */
 (() => {
   'use strict';
@@ -130,39 +131,28 @@
   };
   const midnight = (date) => { const g = Date.parse(date + 'T00:00:00Z'); return g - offsetAt(g - offsetAt(g)); };
 
-  /* Where the sun is: up, in twilight (0 to -6 degrees) or down, and the full stop's lift:
-   * 0 on the baseline, up to .3em at solar noon. */
+  /* Where the sun is today: its rise and set (the line under the clock says "Sunrise in 14 min"). */
   function sunNow(ms) {
     if (!Sun) return null;
     const a = Sun.alt(ms);
     const day = Sun.day(midnight(ymd(ms)));
     const up = a > Sun.HORIZON;
-    return { day, up, twi: !up && a > -6, lift: up && day.max > 0 ? (Math.max(0, a) / day.max) * 0.3 : 0 };
+    return { day, up, twi: !up && a > -6 };
   }
 
-  /* ---------- Header: greeting, date, clocks ---------- */
-  function greeting(now) {
-    const h = +hm(now).slice(0, 2);
-    if (h >= 5 && h < 11) return 'Good morning';
-    if (h >= 11 && h < 17) return 'Good afternoon';
-    if (h >= 17 && h < 22) return 'Good evening';
-    return 'Still up';
-  }
-
+  /* ---------- Header: date, clocks ---------- */
   let shownDay = '';
   let shownClock = '';
-  let holdSun = false; // true while the first light holds the sun on the baseline
 
+  /* The head (the kit, 2026-12-06): "Sunday 6 December" as a small line, The Hague's time as the
+   * big number. The sun's full stop and its glow went with the big date. */
   function renderHead(now, roll) {
     const today = ymd(now);
     const date = document.querySelector('.js-date');
     if (shownDay !== today) {
-      // Rebuilt only when the day changes, so the sun's own animations run on undisturbed.
       shownDay = today;
-      date.setAttribute('aria-label', `${+today.slice(8, 10)} ${MONTHS[+today.slice(5, 7) - 1]}`);
-      date.innerHTML = `${today.slice(8, 10)}<span class="sun-stop" aria-hidden="true"></span>${today.slice(5, 7)}`;
+      date.textContent = `${DAYS[weekday(today)]} ${+today.slice(8, 10)} ${MONTHS[+today.slice(5, 7) - 1]}`;
     }
-    document.querySelector('.js-eyebrow').textContent = greeting(now) + ' · ' + DAYS[weekday(today)];
     for (const el of document.querySelectorAll('[data-clock]')) {
       if (el.dataset.clock === 'here') continue;
       // The far clocks name the day when theirs is not ours: "Sun 19:00" at 01:00 on a Monday here.
@@ -176,35 +166,15 @@
       else here.textContent = c;
       shownClock = c;
     }
-    if (!holdSun) placeSun(now, !roll);
   }
 
-  /* Only the digits that changed roll; the rest of the time stays still. */
+  /* Only the digits that changed roll (the kit's move, 300 ms); the rest of the time stays still. */
   function rollClock(el, old, neu) {
     if (old.length !== neu.length) { el.textContent = neu; return; }
     el.innerHTML = [...neu].map((ch, i) => (ch === old[i] ? ch
       : `<span class="roll"><span class="r-old" aria-hidden="true">${old[i]}</span><span class="r-new">${ch}</span></span>`)).join('');
+    // The spans stay a little past the 300 ms roll (it holds its last frame), then plain text again.
     setTimeout(() => { if (shownClock === neu) el.textContent = neu; }, 520);
-  }
-
-  /* The full stop sits on the baseline at night and climbs with the sun by day. `instant`
-   * skips the 1.2 s glide (a return to the page, or the first paint). */
-  function placeSun(now, instant) {
-    const el = document.querySelector('.sun-stop');
-    const s = sunNow(now.valueOf());
-    if (!el || !s) return;
-    el.classList.toggle('up', s.up);
-    el.classList.toggle('twi', s.twi);
-    el.classList.toggle('down', !s.up && !s.twi);
-    const date = el.parentElement;
-    const sy = (-s.lift).toFixed(4) + 'em';
-    if (instant) { date.classList.add('nt'); void date.offsetWidth; }
-    el.style.setProperty('--sy', sy);
-    date.style.setProperty('--sy', sy);
-    // The pool of light behind the date is centred on the stop's resting place.
-    date.style.setProperty('--sx', (el.offsetLeft + el.offsetWidth / 2).toFixed(1) + 'px');
-    date.style.setProperty('--st', (el.offsetTop + el.offsetHeight / 2).toFixed(1) + 'px');
-    if (instant) { void date.offsetWidth; date.classList.remove('nt'); }
   }
 
   /* One light theme since 2026-10-19 (the daylight strip board). sun.js sets it before the first paint. */
@@ -1703,12 +1673,11 @@
     }).join('');
   }
 
-  /* 02 Today as an overview: the day's facts as tiles, then what is left to do. */
+  /* 02 Today: what is left to do. The day's facts are their own row (#facts): under both columns
+   * on the PC, after Coming up on the phone (the kit, 2026-12-06). */
   function renderToday(data, now) {
     $('todoLink').href = '../todo/?c=' + encodeURIComponent(code);
     const t = data && data.todos;
-    // The PC's week band is gone (the Focus layout, 2026-11-04): the facts stay here on every
-    // width, and the PC shows them as one quiet line under the list.
     const wide = WIDE.matches;
     const inBand = () => false;
     let tiles = '';
@@ -1725,12 +1694,14 @@
       // Yesterday's wins only on the phone: the PC counts today beside the heading.
       if (!wide) tiles += winsTile(ok(t) ? t.yesterday : null);
     }
-    // The phone shows the facts as tiles on top; the PC as small cards on the right (#facts).
     const facts = tiles ? `<div class="tiles">${tiles}</div>` : '';
-    let html = wide ? '' : facts;
+    let html = '';
+    // The PC: "Then today · 4 of 6 left" (what is open today, of open and done); the phone has its own count.
     const done = ok(t) && t.doneToday && Number.isFinite(t.doneToday.count) ? t.doneToday.count : null;
-    const count = wide && ok(t) ? `${t.items.length} left${done !== null ? `, ${done} done` : ''}` : '';
+    const count = wide && ok(t) ? ` · ${t.items.length}${done !== null ? ` of ${t.items.length + done}` : ''} left` : '';
     if ($('todayCount').textContent !== count) $('todayCount').textContent = count;
+    const head = wide ? 'Then today' : 'Today';
+    if ($('todayH').textContent !== head) $('todayH').textContent = head;
     const agenda = data && !wide ? agendaRows(data, now) : '';
     if (agenda) html += subHead('On today') + `<ul class="rows">${agenda}</ul>`;
     if (!t) html += failed ? retryRow() : `<ul class="rows">${row('Loading…', '', 'empty')}</ul>`;
@@ -1766,9 +1737,8 @@
       const n = archivedCount();
       if (n && $('decide').hidden) html += `<button type="button" class="more-link arch-more" data-ledger>Archived (${n})</button>`;
     }
-    // The PC shows the facts under the coming days, on the right.
-    $('facts').hidden = !(wide && facts);
-    setHTML($('facts'), wide ? facts : '');
+    $('facts').hidden = !facts;
+    setHTML($('facts'), facts);
     setHTML($('todayList'), html);
   }
 
@@ -2880,15 +2850,52 @@
       .map(([date, list]) => ({ date, label: date === today ? 'Today' : SHORT[weekday(date)], list: list.sort((a, b) => (a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0)) }));
   }
 
+  /* The PC's Coming up (the kit, 2026-12-06): a rail from now. Today's events that have not ended
+   * first (the one on now says until when, the next one how long until it), then the next six
+   * days, one event per line with its day and time. At most RAIL_MAX lines, so the page fits. */
+  const RAIL_MAX = 6;
+  const soonIn = (ms) => { const m = inMin(ms); return m < 60 ? `in ${m} min` : `in ${Math.round(m / 60)} h`; };
+  function railHTML(data, now) {
+    const t = now.valueOf();
+    const today = ymd(now);
+    const days = calendarDays(data, now);
+    const todays = (days.find((d) => d.date === today) || { list: [] }).list;
+    const nextUp = todays.find((e) => !e.allDay && e.s > t);
+    const rows = [];
+    for (const d of days) {
+      for (const e of d.list) {
+        const isToday = d.date === today;
+        const on = isToday && !e.allDay && e.s <= t;
+        let time = e.allDay ? 'all day' : hm(e.s);
+        let side = '';
+        if (isToday) {
+          if (e.allDay) time = 'Today';
+          else if (on) { time = 'Now'; if (e.en > e.s) side = `<span class="cu-side">until ${esc(timeOf(e.end))}</span>`; }
+          else if (e === nextUp) side = `<span class="cu-side${e.s - t <= 10 * MIN ? ' near-text' : ''}">${esc(soonIn(e.s - t))}</span>`;
+        } else {
+          time = SHORT[weekday(d.date)] + (e.allDay ? '' : ' ' + hm(e.s));
+        }
+        const crest = /arsenal/i.test(e.title) ? `<img class="crest" src="${CREST}" alt="" width="18" height="18" onerror="this.remove()">` : '';
+        const hint = [e.title, e.location].filter(Boolean).join(', ');
+        rows.push(`<div class="cu${isToday ? ' cu-today' : ''}${isNew(e.key)}" title="${esc(hint)}"><span class="cu-time">${esc(time)}</span>` +
+          `<span class="cu-title">${crest}${esc(e.title)}</span>${side}</div>`);
+      }
+    }
+    const more = rows.length - RAIL_MAX;
+    const list = rows.length ? rows.slice(0, more > 0 ? RAIL_MAX : rows.length).join('') : '<div class="cu cu-empty">Nothing in the next six days.</div>';
+    return `<div class="rail"><div class="rail-now" aria-hidden="true">now</div>${list}</div>${more > 0 ? `<p class="cu-more">+${more} more this week</p>` : ''}`;
+  }
+
   function renderCalendar(data, now) {
     const box = $('days');
     const note = $('calNote');
     if (!data) { setHTML(box, failed ? retryRow() : '<div class="row empty"><span>Loading…</span></div>'); note.textContent = ''; return; }
-    // Today's events live in 02 Today; this card starts tomorrow.
     const today = ymd(now);
     const tomorrow = addDays(today, 1);
+    // The PC: the rail from now. The phone: today's events live in 02 Today, so this card starts tomorrow.
     const days = calendarDays(data, now).filter((d) => d.date !== today);
-    setHTML(box, days.length
+    if (WIDE.matches) setHTML(box, railHTML(data, now));
+    else setHTML(box, days.length
       ? days.map((d) => d.list.map((e, i) => `<div class="ev${i ? ' same' : ''}${isNew(e.key)}">
           <span class="ev-day">${i ? '' : esc(d.date === tomorrow ? 'Tomorrow' : d.label)}</span>
           <span class="ev-title">${esc(e.title)}${e.location ? `<span class="place">, ${esc(e.location)}</span>` : ''}</span>
@@ -3043,14 +3050,47 @@
         }
       }
     }
-    const s = sunNow(t);
-    if (s) {
-      const toRise = s.day.rise - t;
-      const toSet = s.day.set - t;
-      if (toRise > 0 && toRise <= 40 * MIN) parts.push(`Sunrise in ${inMin(toRise)} min.`);
-      else if (toSet > 0 && toSet <= 45 * MIN) parts.push(`Sunset in ${inMin(toSet)} min.`);
-    }
+    const sun = sunLine(t);
+    if (sun) parts.push(sun + '.');
     return parts.join(' ');
+  }
+
+  /* "Sunrise in 14 min" within 40 minutes of sunrise, "Sunset in 20 min" within 45 of sunset. */
+  function sunLine(t) {
+    const s = sunNow(t);
+    if (!s) return '';
+    const toRise = s.day.rise - t;
+    const toSet = s.day.set - t;
+    if (toRise > 0 && toRise <= 40 * MIN) return `Sunrise in ${inMin(toRise)} min`;
+    if (toSet > 0 && toSet <= 45 * MIN) return `Sunset in ${inMin(toSet)} min`;
+    return '';
+  }
+
+  /* ---------- The line under the clock (the kit, 2026-12-06) ----------
+   * The day's facts in a few words: "Bins tonight · Sam turns 40 on Friday · Lift today: Shoulders".
+   * The next event is Coming up's first row now, so it is said here only on a day with no facts. */
+  function summaryLine(data, now) {
+    const parts = [];
+    const today = ymd(now);
+    if (data) {
+      const bin = binLine(data.bins, now);
+      if (bin && bin.soon) parts.push(`Bins ${bin.when.toLowerCase()}`);
+      const away = nextAway(data.dinner, now);
+      if (away && away.date === today && !(away.start && hm(now) >= away.start)) parts.push(`Out for dinner${away.start ? ' at ' + away.start : ' tonight'}`);
+      const bdays = ok(data.birthdays) && Array.isArray(data.birthdays.birthdays) ? data.birthdays.birthdays : [];
+      const bd = bdays.map((x) => ({ x, d: daysFrom(today, x.date) })).filter((o) => o.d >= 0 && o.d <= 6).sort((a, b) => a.d - b.d)[0];
+      if (bd) {
+        const when = bd.d === 0 ? 'today' : bd.d === 1 ? 'tomorrow' : 'on ' + DAYS[weekday(bd.x.date)];
+        parts.push(bd.x.age ? `${cap(bd.x.name)} turns ${bd.x.age} ${when}` : `${cap(bd.x.name)}'s birthday ${when}`);
+      }
+      const l = data.lift;
+      if (ok(l) && l.doneToday && l.doneToday.name) parts.push(`${cap(l.doneToday.name)} done`);
+      else if (ok(l) && l.next && l.next.name && (l.today || l.nextDay === today)) parts.push(`Lift today: ${l.next.name}`);
+    }
+    if (!parts.length) return daySentence(data, now);
+    const sun = sunLine(now.valueOf());
+    if (sun) parts.push(sun);
+    return parts.join(' · ');
   }
 
   /* ---------- The read-outs: three tiles in the header (PC) ----------
@@ -3116,7 +3156,7 @@
 
   function renderSay(data, now) {
     const el = document.querySelector('.js-say');
-    const s = daySentence(data, now);
+    const s = summaryLine(data, now);
     if (el.textContent !== s) el.textContent = s;
   }
 
@@ -3184,42 +3224,18 @@
     renderArsenal(arsenal, now);
     renderLift(data && data.lift, now);
     renderHiscores(data && data.hiscores);
-    renderNext(data, now);
     renderTray(data);
     renderAsOf(now);
   }
 
-  /* ---------- Focus (PC, 1100 px and up): the next thing, and the tray ----------
-   * Picked 2026-11-04 ("A · Focus"): Start with, the rest of Today and the next event on the left,
-   * the coming days on the right, everything else as chips along the bottom. */
-
-  /* The one next thing under Today: what is on now, else the next timed event today and how long
-   * until it, else the first thing on a later day. Arsenal's matches carry the crest. */
-  function renderNext(data, now) {
-    const box = $('nextLine');
-    if (!data || !WIDE.matches) { box.hidden = true; return; }
-    const t = now.valueOf();
-    const today = ymd(now);
-    const days = calendarDays(data, now);
-    const timed = ((days.find((d) => d.date === today) || { list: [] }).list).filter((e) => !e.allDay);
-    const cur = timed.find((e) => e.s <= t && e.en > t);
-    const nxt = timed.find((e) => e.s > t);
-    let when = '', title = '', side = '', near = false;
-    if (cur) { when = 'Now'; title = cur.title; side = 'until ' + timeOf(cur.end); }
-    else if (nxt) { when = hm(nxt.s); title = nxt.title; side = 'in ' + dur(nxt.s - t); near = nxt.s - t <= 10 * MIN; }
-    else {
-      const later = days.find((d) => d.date > today);
-      const e = later && later.list[0];
-      if (e) { when = later.date === addDays(today, 1) ? 'Tomorrow' : DAYS[weekday(later.date)]; title = shortTitle(e.title); side = e.allDay ? 'all day' : hm(e.s); }
-    }
-    box.hidden = !title;
-    const crest = /arsenal/i.test(title) ? `<img class="crest" src="${CREST}" alt="" width="20" height="20" onerror="this.remove()">` : '';
-    setHTML(box, title ? `<b class="nl-when${near ? ' near-text' : ''}">${esc(when)}</b>${crest}<span class="nl-title">${esc(title)}</span><span class="nl-side">· ${esc(side)}</span>` : '');
-  }
+  /* ---------- The PC (1100 px and up): the tray and its panels ----------
+   * Focus (2026-11-04) put everything that is not about now along the bottom; the kit (2026-12-06)
+   * keeps every chip and dresses it: what needs Paul is a steel outline pill, the rest plain words
+   * with the figure in bold. */
 
   /* The tray: one chip per card that is not about now, a count or a word each. A chip opens its
-   * card as a panel above the row, one at a time; the chip again, Escape or a click outside
-   * closes it. Gym and Hiscores are links to their own pages. Under 1100 px the cards stay in the page. */
+   * card as a panel above the row, one at a time; the chip again, the panel's ×, Escape or a click
+   * outside closes it. Gym and Hiscores are links to their own pages. Under 1100 px the cards stay in the page. */
   let openPanel = '';
   function renderTray(data) {
     const nav = $('tray');
@@ -3252,11 +3268,12 @@
       link($('lift').getAttribute('href'), `<img class="chip-ico" src="icons/apps/lift.png" alt="">${esc(what)}`);
     }
     if (shown('hiscores')) link($('hiscores').getAttribute('href'), `<img class="chip-ico" src="icons/apps/hiscores.png" alt="">${esc($('hsNote').textContent.replace(/ waiting$/, ''))}`);
-    if (shown('feed')) panel('feed', `Lately${$('feedNote').textContent ? ` <span class="tchip-sub">${esc($('feedNote').textContent)}</span>` : ''}`);
+    const feedNote = $('feedNote').textContent;
+    if (shown('feed')) panel('feed', `Lately${feedNote ? ' ' + num(feedNote) : ''}`);
     if (shown('parked')) panel('parked', `Parked ${num($('parkList').querySelectorAll('.park').length)}`);
-    // Arsenal: not when the next line already shows the match.
+    // Arsenal: the crest and the next match's day and time (Coming up has the match only when the calendar does).
     const when = $('arsenalBody').querySelector('.fx-when');
-    if (!/arsenal/i.test($('nextLine').hidden ? '' : $('nextLine').textContent)) panel('arsenal', `<img class="chip-ico" src="${CREST}" alt="" onerror="this.remove()">Arsenal${when ? ` <span class="tchip-sub">${esc(when.textContent)}</span>` : ''}`);
+    panel('arsenal', `<img class="chip-ico" src="${CREST}" alt="" onerror="this.remove()">Arsenal${when ? ' ' + (when.classList.contains('live') ? `<b class="due-text">${esc(when.textContent)}</b>` : num(when.textContent)) : ''}`);
     nav.hidden = false;
     setKeep(nav, chips.join(''));
     // Panels open just above the row, however many lines it takes.
@@ -3264,24 +3281,50 @@
     // A panel whose card went away closes.
     if (openPanel && !shown(openPanel)) setPanel('');
   }
+
+  /* The panels (the kit's sheet): a title row with a round × (a 44 px tap), Escape closes; they glide
+   * in over 450 ms and leave in 200 ms (a fade only under reduced motion). While one leaves it keeps
+   * data-closing, so it stays drawn for its exit; it takes no clicks then. */
+  const PANELS = ['decide', 'restless', 'projects', 'waiting', 'intake', 'spend', 'feed', 'parked', 'arsenal'];
+  const X_ICON = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M2.5 2.5l9 9M11.5 2.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  for (const id of PANELS) {
+    const card = $(id);
+    if (!card) continue;
+    // Arsenal's card has no head of its own: the panel gets one.
+    if (id === 'arsenal') card.insertAdjacentHTML('afterbegin', '<div class="card-head panel-head"><span class="num" role="heading" aria-level="2">Arsenal</span></div>');
+    card.insertAdjacentHTML('afterbegin', `<button type="button" class="panel-x" data-panel-close aria-label="Close">${X_ICON}</button>`);
+  }
+  let closingT = 0;
   function setPanel(id) {
+    const was = openPanel;
     openPanel = id;
-    if (id) $('app').dataset.open = id; else delete $('app').dataset.open;
+    const app = $('app');
+    if (id) app.dataset.open = id; else delete app.dataset.open;
+    // The one that was open leaves over the exit time (none to show when it is the same one again).
+    clearTimeout(closingT);
+    if (was && was !== id && WIDE.matches) {
+      app.dataset.closing = was;
+      closingT = setTimeout(() => { delete app.dataset.closing; }, 200);
+    } else delete app.dataset.closing;
     for (const b of $('tray').querySelectorAll('[data-panel]')) b.setAttribute('aria-expanded', String(b.dataset.panel === id));
+  }
+  function closePanel() {
+    const id = openPanel;
+    setPanel('');
+    const b = $('tray').querySelector(`[data-panel="${id}"]`);
+    if (b) b.focus();
   }
   document.addEventListener('click', (e) => {
     const chip = e.target.closest('#tray [data-panel]');
     if (chip) { setPanel(openPanel === chip.dataset.panel ? '' : chip.dataset.panel); return; }
+    if (openPanel && e.target.closest('[data-panel-close]')) { closePanel(); return; }
     // composedPath: a click inside the panel may rebuild (and detach) what was clicked.
     if (openPanel && !e.composedPath().some((n) => n.id === openPanel)) setPanel('');
   });
   document.addEventListener('keydown', (e) => {
     // Escape inside a form (Add one, Add in Waiting on) closes the form first, not the panel.
     if (e.key !== 'Escape' || !openPanel || e.defaultPrevented || (e.target.closest && e.target.closest('form'))) return;
-    const id = openPanel;
-    setPanel('');
-    const b = $('tray').querySelector(`[data-panel="${id}"]`);
-    if (b) b.focus();
+    closePanel();
   });
 
   /* ---------- Gym: the routine due next in Lift's rotation, or today's workout once done ----------
@@ -3382,8 +3425,7 @@
   }
 
   /* ---------- First light: the day's first open, once per device per day ----------
-   * The date settles, the sun waits on the baseline and rises to its place, the sentence
-   * and the cards fade in (opacity only). About a second, then everything holds. */
+   * The head, then the line and the cards fade in (opacity only, the kit's 450 ms), then everything holds. */
   const ENTERED = 'morning.enteredOn';
   const calm = () => !!(self.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -3394,15 +3436,7 @@
     if (calm()) return;
     const root = document.documentElement;
     root.classList.add('first');
-    holdSun = true;
-    const stop = document.querySelector('.sun-stop');
-    if (stop) { stop.parentElement.classList.add('nt'); stop.style.setProperty('--sy', '0em'); stop.parentElement.style.setProperty('--sy', '0em'); }
-    setTimeout(() => {
-      if (stop) stop.parentElement.classList.remove('nt');
-      holdSun = false;
-      placeSun(new Date(), false);
-    }, 320);
-    setTimeout(() => root.classList.remove('first'), 1500);
+    setTimeout(() => root.classList.remove('first'), 1200);
   }
 
   /* ---------- The minute ----------

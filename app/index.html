@@ -30,18 +30,19 @@
 </div>
 
 <div id="app" class="page" hidden>
+  <!-- The head (the kit, 2026-12-06): the date as a small line, The Hague's time as the big number,
+       one line about the day under it, then the apps. Miami and Guayaquil on the right. -->
   <header class="head">
-    <div class="head-date">
-      <span class="eyebrow js-eyebrow"></span>
-      <h1 class="date js-date"></h1>
-    </div>
-    <!-- PC only: four read-outs between the date and the clocks (next thing, left today, tonight, the energy dial with Play under it). -->
+    <h1 class="date js-date"></h1>
+    <div class="now"><span class="sr">Time in The Hague: </span><span class="clock-here" data-clock="here"></span><span id="stale" class="stale" role="status" hidden></span></div>
+    <p class="say js-say" aria-live="polite"></p>
+    <!-- The apps (the Worker's LINKS), then the side pages as quiet words: one place for every way out. -->
+    <nav id="apps" class="apps" aria-label="Apps"><div id="appLinks" class="apps-main"></div><span class="apps-more"><a id="waitNet" class="apps-side" href="network/">Network</a><a id="waitSkills" class="apps-side" href="skills/">Skills</a><a id="waitRest" class="apps-side" href="restless/">Restless</a><a id="feedSky" class="apps-side" href="constellation/">Constellation</a></span></nav>
+    <!-- Read-outs (next thing, left today, tonight, the dial): not shown since the Focus layout (2026-11-04). -->
     <div id="readouts" class="readouts" aria-label="At a glance" hidden></div>
     <div class="clocks">
       <div class="clock clock-far"><span class="clock-label" title="Miami">MIA</span><span class="clock-time" data-clock="miami"></span></div>
       <div class="clock clock-far"><span class="clock-label" title="Guayaquil, Ecuador">GYE</span><span class="clock-time" data-clock="ecuador"></span></div>
-      <div class="clock clock-home"><span class="clock-label">The Hague</span><span class="clock-here" data-clock="here"></span></div>
-      <span id="stale" class="stale" role="status" hidden></span>
     </div>
   </header>
   <!-- The Oracle's line (GET /api/oracle/:code, every minute): this week's question while it is open,
@@ -66,9 +67,6 @@
     </form>
     <p id="olDone" class="ol-done" role="status" hidden></p>
   </section>
-  <p class="say js-say" aria-live="polite"></p>
-  <!-- The apps (the Worker's LINKS), then the side pages as quiet words: one place for every way out. -->
-  <nav id="apps" class="apps" aria-label="Apps"><div id="appLinks" class="apps-main"></div><span class="apps-more"><a id="waitNet" class="apps-side" href="network/">Network</a><a id="waitSkills" class="apps-side" href="skills/">Skills</a><a id="waitRest" class="apps-side" href="restless/">Restless</a><a id="feedSky" class="apps-side" href="constellation/">Constellation</a></span></nav>
 
   <!-- Sundays (the Sunday reset): Morning opens on the week. The switch goes back to Today. -->
   <div id="viewSwitch" class="view-switch" hidden>
@@ -336,14 +334,12 @@
 
       <section class="card card-today" aria-label="Today" style="--i:1">
         <div class="card-head">
-          <span class="num" role="heading" aria-level="2"><img class="head-ico" src="icons/apps/todo.png" alt="">Today<span id="todayCount" class="today-count"></span></span>
-          <a id="todoLink" class="card-link" href="../todo/">Open to-do app</a>
+          <span class="num" role="heading" aria-level="2"><img class="head-ico" src="icons/apps/todo.png" alt=""><span id="todayH">Today</span><span id="todayCount" class="today-count"></span></span>
+          <a id="todoLink" class="card-link" href="../todo/">Open To-do</a>
         </div>
         <div id="todayList"></div>
       </section>
 
-      <!-- PC only: the one next thing (what is on now, or next, and how long until it). -->
-      <p id="nextLine" class="next-line" hidden></p>
 
       <!-- Gym: the routine due next in Lift (paul-hub src/lift.js). Opens Lift. Hidden until Lift has sent once. -->
       <a id="lift" class="card card-lift" href="https://mellowt1.github.io/lift/" aria-label="Gym, opens Lift" style="--i:4" hidden>
@@ -407,8 +403,6 @@
         <span id="calNote" class="card-note card-foot"></span>
       </section>
 
-      <!-- PC only: the day's facts (dinner, a night out, bins, whose turn) as small cards under the coming days. -->
-      <section id="facts" class="facts" aria-label="Around the house" hidden></section>
 
       <!-- What the paper-clip in the to-do app read lately, and mail forwarded to read later. Hidden until there is one. -->
       <section id="intake" class="card" aria-label="Read for you" style="--i:3" hidden>
@@ -430,7 +424,11 @@
       </section>
     </div>
 
-    <!-- PC only (1100 px and up): the week under Read for you, one column per day. -->
+    <!-- The day's facts (dinner, a night out, bins, a birthday, whose turn): one row of small cards under
+         both columns on the PC, after Coming up on the phone. -->
+    <section id="facts" class="facts" aria-label="Around the house" style="--i:4" hidden></section>
+
+    <!-- The week band (2026-10, PC): not shown since the Focus layout (2026-11-04). -->
     <section id="weekBand" class="card week-band" aria-label="Week" style="--i:5">
       <div class="card-head">
         <span class="num" role="heading" aria-level="2">Week</span>
