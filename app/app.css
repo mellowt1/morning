@@ -1223,7 +1223,7 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
 .facts .tile .accent-text { color: var(--accent-text); }
 .facts .tile[data-k="dinner"], .facts .tile[data-k="dough"] { --tint: #FDEBDD; --tint-ink: #B4541A; }
 .facts .tile[data-k="eating-out"] { --tint: #FBE4E6; --tint-ink: #A3313A; }
-.facts .tile[data-k="bins"] { --tint: #E0F1E5; --tint-ink: #2E7D4F; }
+.facts .tile[data-k="bins"] { --tint: #E6E9ED; --tint-ink: #4d535b; } /* neutral: green means done */
 .facts .tile[data-k="cleaning"] { --tint: #ECE6F7; --tint-ink: #6A4BB0; }
 .facts .tile[data-k="birthday"] { --tint: #FCEBD0; --tint-ink: #A0620A; }
 .facts .tile[data-k="countdown"] { --tint: #E3EEF9; --tint-ink: #2F64A3; }
