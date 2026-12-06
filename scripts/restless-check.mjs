@@ -96,7 +96,9 @@ function world({ level = 'wired', items = seed(), week = null } = {}) {
 const browser = await chromium.launch();
 const errors = [];
 const logs = [];
-async function open(w, viewport, { when = NOW, path = '', code = CODE, reduce = false } = {}) {
+// Restless? and the dial are switched off on Morning (app.js OFF, 2026-12-06). These checks switch them
+// back on with ?on= (localhost only), so they still hold for the day they come back; `on: ''` is the live page.
+async function open(w, viewport, { when = NOW, path = '', code = CODE, reduce = false, on = path ? '' : 'energy,restless' } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, hasTouch: viewport.width < 700, reducedMotion: reduce ? 'reduce' : 'no-preference' });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
@@ -108,7 +110,7 @@ async function open(w, viewport, { when = NOW, path = '', code = CODE, reduce = 
   await page.route('**/api/energy/**', w.energy);
   await page.route('**/api/restless/**', w.rest);
   await page.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + path + (code ? '?c=' + code : ''));
+  await page.goto(BASE + path + (code ? '?c=' + code : '') + (code && on ? '&on=' + on : ''));
   if (!path) await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
@@ -476,6 +478,32 @@ for (const [what, r] of [['never wired, nothing done', { wired: 0, skipped: 2, d
   const { ctx, page } = await open(w, PC, { when: SUNDAY });
   const s = await wk(page);
   check(s.shown && s.line === 'Wired once. You did 0 things with it and passed on none.' && s.rows.length === 0, 'week: wired once, nothing done: ' + s.line);
+  await ctx.close();
+}
+
+// Switched off (the live page): wired, and still no Restless? card, no tray chip and no Restless link in the
+// apps row; the list is never read; Sunday has no Spare energy card. restless/ itself is still there.
+for (const [name, viewport] of [['off pc', PC], ['off phone', PHONE]]) {
+  const w = world({ level: 'wired' });
+  const { ctx, page } = await open(w, viewport, { on: '' });
+  const s = await page.evaluate(() => {
+    const vis = (el) => !!el && !el.closest('[hidden]') && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0;
+    return { card: vis(document.getElementById('restless')), chip: !!document.querySelector('#tray [data-panel="restless"]'), link: vis(document.getElementById('waitRest')), sky: vis(document.getElementById('feedSky')) };
+  });
+  check(!s.card && !s.chip && !s.link && s.sky && w.gets === 0, name + ': no Restless? card, chip or link (Constellation stays), the list not read: ' + JSON.stringify({ ...s, gets: w.gets }));
+  await ctx.close();
+}
+{
+  const w = world({ level: null, week: WEEK(REST_WEEK) });
+  const { ctx, page } = await open(w, PC, { when: SUNDAY, on: '' });
+  const s = await wk(page);
+  check(s.week && !s.shown, 'off week: no Spare energy card on Sunday: ' + JSON.stringify({ week: s.week, shown: s.shown }));
+  await ctx.close();
+}
+{
+  const w = world({ level: 'wired' });
+  const { ctx, page } = await open(w, PC, { path: 'restless/' });
+  check(await page.title() === 'Restless list', 'off: the restless/ page itself still opens: ' + await page.title());
   await ctx.close();
 }
 

@@ -64,6 +64,23 @@ body {
 
 [hidden] { display: none !important; }
 
+/* Switched off (2026-12-06): app.js puts the names from its OFF list on <html data-off="...">. These
+ * hide the ways in; the script also leaves them out. Take a name out of OFF in app.js to bring it back. */
+:root[data-off~="lessons"] #wkLessonsCard,
+:root[data-off~="soundtrack"] #startMusic,
+:root[data-off~="soundtrack"] a[data-play],
+:root[data-off~="dread"] #startDread,
+:root[data-off~="dread"] #wkDreadCard,
+:root[data-off~="dread"] #decideActs [data-decide="now"],
+:root[data-off~="energy"] #startDial,
+:root[data-off~="energy"] .ro-energy,
+:root[data-off~="energy"] #wkEnergyCard,
+:root[data-off~="network"] #waitNet,
+:root[data-off~="skills"] #waitSkills,
+:root[data-off~="restless"] #waitRest,
+:root[data-off~="restless"] #restless,
+:root[data-off~="restless"] #wkRestCard { display: none !important; }
+
 ::selection { background: color-mix(in srgb, var(--accent-text) 32%, transparent); color: var(--ink); }
 input, textarea { caret-color: var(--accent-text); }
 
@@ -1342,6 +1359,8 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
   .start-acts { grid-area: acts; padding: 0; }
   .start-acts .pbtn:not(.pbtn-today) { background: transparent; box-shadow: inset 0 0 0 1px var(--btn-rule); }
   .start-dread, .start-music { grid-column: 1 / -1; }
+  /* The energy dial switched off (app.js OFF): no pick buttons and no dial, so no empty row under the words. */
+  :root[data-off~="energy"] .card-start { grid-template-areas: "link link"; }
 
   /* Today: a plain list with rules, the count beside the heading, the facts as one quiet line. */
   .card-today { padding: 0; background: none; box-shadow: none; border-radius: 0; }

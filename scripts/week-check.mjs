@@ -175,7 +175,10 @@ function world(now, empty, dreadOver, archOver, oracleOver) {
 
 const browser = await chromium.launch();
 const consoleLines = [];
-async function open(viewport, { dark = false, now = SUNDAY, empty = false, dread, archive, oracle } = {}) {
+// The four Sunday cards Morning has switched off (app.js OFF, 2026-12-06) are switched back on here with
+// ?on= (localhost only), so their checks still hold for the day one comes back; `on: ''` is the live page.
+const ON = 'lessons,energy,dread,restless';
+async function open(viewport, { dark = false, now = SUNDAY, empty = false, dread, archive, oracle, on = ON } = {}) {
   const w = world(now, empty, dread, archive, oracle);
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, hasTouch: viewport.width < 700, colorScheme: dark ? 'dark' : 'light' });
   const page = await ctx.newPage();
@@ -209,7 +212,7 @@ async function open(viewport, { dark = false, now = SUNDAY, empty = false, dread
   });
   page.on('console', (m) => consoleLines.push(m.text()));
   await page.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + '?c=' + CODE);
+  await page.goto(BASE + '?c=' + CODE + (on ? '&on=' + on : ''));
   await page.waitForFunction(() => document.querySelector('.js-say').textContent.length > 0);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
@@ -584,6 +587,18 @@ for (const [name, viewport] of [['week-pc-archive-one', { width: 1440, height: 1
     await ctx.close();
   }
   check(!consoleLines.some((x) => x.includes('Book the flights') || x.includes('slept well') || x.includes('Fewer plans')), 'oracle: no question or answer in the console: ' + consoleLines.length + ' lines');
+}
+// Switched off (app.js OFF): the live page's Sunday has no lessons, energy, spare energy or biggest lies
+// cards, even with all four in the hub's answer, and the rest keeps its order on both widths.
+for (const [name, viewport] of [['off-pc', { width: 1440, height: 1000 }], ['off-phone', { width: 390, height: 844 }]]) {
+  const { page, ctx, errors } = await open(viewport, { on: '' });
+  const vis = await page.$$eval('#weekView > section', (els) => els.filter((e) => !e.hidden && getComputedStyle(e).display !== 'none').map((e) => e.querySelector('.num').textContent.trim()));
+  check(vis.join('|') === 'One question about Week 42|Your week|The mirror|Let go this week|Waiting on|01 Done this week|02 Still this week|03 Gone quiet|04 New vacancies|05 Next week', name + ': the switched-off cards are gone, the rest in order: ' + vis.join('|'));
+  for (const id of ['wkLessonsCard', 'wkEnergyCard', 'wkRestCard', 'wkDreadCard']) check(!(await shown(page, '#' + id)), name + ': no #' + id);
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': nothing sideways');
+  await page.screenshot({ path: file('week-' + name), fullPage: true });
+  check(errors.length === 0, name + ': no page errors ' + errors.join('; '));
+  await ctx.close();
 }
 {
   const { page, ctx, errors } = await open({ width: 1440, height: 1000 }, { now: MONDAY });

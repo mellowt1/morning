@@ -30,6 +30,26 @@
     ? apiParam
     : isLocal ? 'http://localhost:8787' : 'https://paul-hub.paul-o-a04.workers.dev').replace(/\/+$/, '');
 
+  /* ---------- Switched off (2026-12-06: hidden from the page, the data kept) ----------
+   * Features Paul no longer uses on Morning. Nothing is deleted: the hub keeps their data and routes,
+   * the code below stays, and the side pages are still there. Only the ways in are hidden: CSS rules on
+   * [data-off~="name"] in app.css, and an early return where the script would show or fetch one.
+   * To bring one back, take its name out of this list.
+   *   lessons     What Claude learned (Keep or Drop), on Sunday's Week view
+   *   soundtrack  Play under the dial, the Music chip in the tray, "Music for this?" while a timer runs
+   *   dread       the timer strip in Start with (How much do you dread it?), Do it now in Time to decide,
+   *               Biggest lies this week on Sundays
+   *   energy      the dial (Wired, Normal, Drained), the pick in Start with, Energy this week on Sundays
+   *   network     the Network link in the apps row (network/ stays)
+   *   skills      the Skills link in the apps row (skills/ stays)
+   *   restless    the Restless link in the apps row (restless/ stays), the Restless? card, Spare energy
+   *               this week on Sundays */
+  const OFF = new Set(['lessons', 'soundtrack', 'dread', 'energy', 'network', 'skills', 'restless']);
+  // A local check can switch one back on for itself: ?on=energy,dread (localhost only, never the live page).
+  if (isLocal) for (const k of (params.get('on') || '').split(',')) OFF.delete(k.trim());
+  const off = (name) => OFF.has(name);
+  document.documentElement.dataset.off = [...OFF].join(' ');
+
   /* ---------- Storage (every access guarded; private mode can throw) ---------- */
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
@@ -292,6 +312,8 @@
   }
 
   async function energyGet() {
+    // Only the dial, the soundtrack and Restless? show the level: with all three off, nothing asks for it.
+    if (off('energy') && off('soundtrack') && off('restless')) return;
     if (eBusy || document.hidden) return;
     const seq = ++eSeq;
     try {
@@ -359,6 +381,7 @@
 
   /* With a level on and tasks that fit it: { level, pick }. Otherwise null, and Start with is as before. */
   function energyPick() {
+    if (off('energy')) return null; // switched off: Start with is the first Today task, whatever the level
     const lv = energyLevel();
     const pick = lv && energy.data.pick;
     return pick && pick.count > 0 ? { level: lv, pick } : null;
@@ -383,6 +406,7 @@
 
   /* The timer that runs, or null (also once the hub would have stopped it). */
   function dreadRunning(now = Date.now()) {
+    if (off('dread')) return null; // switched off: a timer from To-do or Day does not take Start with
     const r = dread && dread.running;
     if (!r || typeof r !== 'object' || typeof r.task !== 'string') return null;
     const at = Date.parse(r.startedAt);
@@ -398,6 +422,7 @@
   }
 
   async function dreadGet() {
+    if (off('dread')) return;
     if (dBusy || document.hidden) return;
     const seq = ++dSeq;
     try {
@@ -508,6 +533,7 @@
 
   /* Play for the level on the dial, or null (no level, its time is up, or no playlist for it). */
   function playNow() {
+    if (off('soundtrack')) return null;
     const lv = energyLevel();
     const p = lv && cleanPlay(energy.data.play);
     return p && p.level === lv ? p : null;
@@ -517,6 +543,7 @@
    * answer; which playlist from whichever answer came last, so after a level change (the dial here, or
    * To-do) it is the new level's playlist, and nothing when that level has none. */
   function offerNow(run) {
+    if (off('soundtrack')) return null;
     const o = run && dread && dread.offer && dread.offer.startedAt === run.startedAt ? cleanPlay(dread.offer) : null;
     if (!o || sGone.has(run.startedAt)) return null;
     const p = eAnswer > dAnswer ? playNow() : o;
@@ -723,6 +750,7 @@
 
   function renderRestless(data, now) {
     const box = $('restless');
+    if (off('restless')) { box.hidden = true; return; }
     const on = energyLevel() === 'wired';
     if (on !== rOn) {
       rOn = on;
@@ -1034,7 +1062,8 @@
     }
     render();
     if (okay) {
-      focusIn('#decideBody:not([hidden]) [data-decide="now"]', '#startLink');
+      // Do it now is the Dread meter's: with that switched off, Hand it off comes first.
+      focusIn(`#decideBody:not([hidden]) [data-decide="${off('dread') ? 'hand' : 'now'}"]`, '#startLink');
       if (kind !== 'later') load(); // the list (and Waiting on) changed
       archiveGet();
     }
@@ -1092,7 +1121,7 @@
     if (act === 'back') { decidePanel(''); return; }
     if (act === 'archive' || act === 'hand') { decidePanel(act, task); return; }
     if (act === 'later') { aTask = task; decideAct('later'); return; }
-    if (act === 'now' && task) {
+    if (act === 'now' && task && !off('dread')) {
       // Do it now: the Dread meter's Start; the strip above then holds the task, running.
       dSkipped = '';
       decideError('');
@@ -1450,7 +1479,7 @@
     link.href = '../todo/?c=' + encodeURIComponent(code);
     // The dial lives in Start with on every width (the PC's header read-outs went with the Focus layout).
     // On the PC, Play sits in the tray instead.
-    setKeep($('startDial'), dialHTML(energyLevel()) + (WIDE.matches ? '' : playHTML(playNow())));
+    setKeep($('startDial'), off('energy') ? '' : dialHTML(energyLevel()) + (WIDE.matches ? '' : playHTML(playNow())));
     const note = box.querySelector('.start-note');
     const meta = box.querySelector('.start-meta');
     const text = box.querySelector('.start-text');
@@ -2419,6 +2448,7 @@
    * Hidden when nothing was set. */
   const PART_NAME = { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' };
   function renderEnergyWeek(e) {
+    if (off('energy')) { $('wkEnergyCard').hidden = true; return; }
     const days = e && Array.isArray(e.days) ? e.days.filter((d) => d && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && Array.isArray(d.parts)).slice(0, 7) : [];
     const parts = e && Array.isArray(e.parts) && e.parts.length ? e.parts : ['morning', 'afternoon', 'evening'];
     const anySet = days.some((d) => d.parts.some((p) => LEVEL_NAME[p]));
@@ -2451,6 +2481,7 @@
    * a small bar per kind. Hidden when he was never wired and did nothing from the list. */
   const partOf = (ms) => { const h = +hm(ms).slice(0, 2); return h < 5 ? 'night' : h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'; };
   function renderRestWeek(r) {
+    if (off('restless')) { $('wkRestCard').hidden = true; return; }
     const wired = r ? Math.max(0, Number(r.wired) || 0) : 0;
     const done = r && Array.isArray(r.done) ? r.done.filter((x) => x && typeof x.text === 'string' && Number.isFinite(Date.parse(x.at))) : [];
     const skipped = r ? Math.max(0, Number(r.skipped) || 0) : 0;
@@ -2477,6 +2508,7 @@
    * minutes or less, worst first; then the average dread per energy level, and one line on how many
    * were started and skipped. Hidden when nothing was started or skipped. */
   function renderDreadWeek(d) {
+    if (off('dread')) { $('wkDreadCard').hidden = true; return; }
     const started = d ? Number(d.started) || 0 : 0;
     const skipped = d ? Number(d.skipped) || 0 : 0;
     $('wkDreadCard').hidden = !d || (!started && !skipped);
@@ -2639,6 +2671,7 @@
   const lsHiding = new Set();
   const lsInflight = new Map();
   function renderLessons(w) {
+    if (off('lessons')) { $('wkLessonsCard').hidden = true; return; }
     const ls = w.lessons && typeof w.lessons === 'object' ? w.lessons : null;
     const proposed = ls ? (ls.proposed || []).filter((x) => !lsHiding.has(x.id)) : [];
     const kept = ls ? (ls.kept || []).filter((x) => !lsHiding.has(x.id)) : [];
@@ -3075,7 +3108,7 @@
         `${live || kd === today ? '' : hm(k) + ' '}${n.home ? `Arsenal v ${n.opponent}` : `${n.opponent} v Arsenal`}`));
     }
     // Energy: the dial, and Play under it while the level has a playlist (the phone has both in Start with instead)
-    tiles.push(`<div class="ro ro-energy"><span class="ro-k">Energy</span>${dialHTML(energyLevel())}${playHTML(playNow())}</div>`);
+    if (!off('energy')) tiles.push(`<div class="ro ro-energy"><span class="ro-k">Energy</span>${dialHTML(energyLevel())}${playHTML(playNow())}</div>`);
     box.hidden = !tiles.length;
     box.style.setProperty('--ro', tiles.length - 1);
     setKeep(box, tiles.join(''));

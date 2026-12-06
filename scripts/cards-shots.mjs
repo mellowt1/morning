@@ -126,6 +126,10 @@ const phone = { width: 390, height: 844 };
 const laptop = { width: 1440, height: 900 };
 // Up to 1099 px the cards stay in the page; the card checks below use this width (the PC keeps them behind the tray).
 const desk = { width: 1000, height: 900 };
+// The dial and the Dread meter are switched off on Morning (app.js OFF, 2026-12-06). The energy, dread and
+// Time to decide sections switch them back on with ?on= (localhost only), so they still hold for the day
+// they come back; "Switched off" at the end checks the live page.
+const ON = '&on=energy,dread';
 
 let r = await shoot(answer(), phone, 'cards-phone');
 console.log(r);
@@ -362,7 +366,7 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
     await page.route('**/api/morning/**', (r) => r.fulfill({ json: answer(), headers: { 'Access-Control-Allow-Origin': '*' } }));
     await page.route('**/api/energy/**', w.route);
     await page.route('**/site.**espn.com/**', (r) => r.abort());
-    await page.goto(BASE + '?c=' + CODE);
+    await page.goto(BASE + '?c=' + CODE + ON);
     await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(300);
@@ -531,7 +535,7 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
     await page.route('**/api/energy/**', w.energy);
     await page.route('**/api/dread/**', w.dread);
     await page.route('**/site.**espn.com/**', (r) => r.abort());
-    await page.goto(BASE + '?c=' + CODE);
+    await page.goto(BASE + '?c=' + CODE + ON);
     if (clock !== 'fixed') await page.clock.runFor(1000);
     await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
     await page.evaluate(() => document.fonts.ready);
@@ -1156,7 +1160,7 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
     await page.route('**/api/archive/**', w.archive);
     await page.route('**/api/waiting/**', w.waiting);
     await page.route('**/site.**espn.com/**', (r) => r.abort());
-    await page.goto(BASE + '?c=' + CODE);
+    await page.goto(BASE + '?c=' + CODE + ON);
     await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(400);
@@ -1531,6 +1535,62 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
     await ctx.close();
   }
   check(!logs.some((x) => x.includes('Call the bank') || x.includes('Friday had') || x.includes('Nothing else was on')), 'oracle line: no question or answer in the console: ' + logs.length + ' lines');
+}
+
+// Switched off (app.js OFF, 2026-12-06): the live page, with a level, a pick and a running timer in the hub's
+// answers, still has no dial, no pick and no timer strip: Start with is the first Today task with nothing left
+// under it; Time to decide has no Do it now; the apps row keeps Constellation only of the side pages; the
+// energy and dread routes are never asked; nothing sideways.
+{
+  const h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type' };
+  const asked = { energy: 0, dread: 0 };
+  const ago = (min) => new Date(Date.parse(NOON) - min * 60000).toISOString();
+  for (const [name, viewport] of [['off-pc', laptop], ['off-desk', desk], ['off-phone', phone]]) {
+    const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, hasTouch: viewport.width < 700 });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.clock.setFixedTime(new Date(NOON));
+    await page.addInitScript((d) => { try { localStorage.setItem('morning.enteredOn', JSON.stringify(d)); } catch (e) {} }, day(0));
+    await page.route('**/api/morning/**', (r) => r.fulfill({ json: answer(), headers: h }));
+    await page.route('**/api/energy/**', (r) => { asked.energy++; return r.fulfill({ json: { level: 'drained', setAt: ago(30), until: ago(-180), source: 'todo',
+      pick: { task: { id: 'task00000002', name: 'Call the dentist', section: 'today' }, count: 2, left: 2, position: 1 }, play: null }, headers: h }); });
+    await page.route('**/api/dread/**', (r) => { asked.dread++; return r.fulfill({ json: { running: { task: 'task00000003', name: 'Book the train', section: 'today', startedAt: ago(10), dread: 4, level: null, source: 'todo', mins: 10 }, offer: null }, headers: h }); });
+    await page.route('**/api/archive/**', (r) => r.fulfill({ json: { due: [{ task: 'task00000021', name: 'Call the bank about the old account', section: 'soon', skips: 7 }], archived: 0, limit: 5 }, headers: h }));
+    await page.route('**/site.**espn.com/**', (r) => r.abort());
+    await page.goto(BASE + '?c=' + CODE);
+    await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(600);
+    const s = await page.evaluate(() => {
+      const vis = (el) => !!el && !el.closest('[hidden]') && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0;
+      const st = document.getElementById('start').getBoundingClientRect(), link = document.getElementById('startLink').getBoundingClientRect();
+      return {
+        off: document.documentElement.dataset.off,
+        start: document.querySelector('#start .start-text').textContent, go: vis(document.querySelector('#start .start-go')),
+        dial: document.querySelectorAll('#startDial *').length, running: document.getElementById('start').classList.contains('is-running'),
+        pick: document.getElementById('start').classList.contains('is-pick'),
+        above: Math.round(link.top - st.top), under: Math.round(st.bottom - link.bottom),
+        decide: !document.getElementById('decide').hidden,
+        acts: [...document.querySelectorAll('#decideActs button')].filter((b) => !b.closest('[hidden]') && getComputedStyle(b).display !== 'none').map((b) => b.textContent.trim()),
+        side: [...document.querySelectorAll('#apps .apps-side')].filter(vis).map((a) => a.textContent.trim()),
+        tasks: [...document.querySelectorAll('#todayList .task')].map((li) => li.innerText.trim()),
+        tray: [...document.querySelectorAll('#tray .tchip')].map((c) => c.innerText.replace(/s+/g, ' ').trim()),
+        overflow: document.documentElement.scrollWidth > innerWidth,
+      };
+    });
+    check(s.off === 'lessons soundtrack dread energy network skills restless', name + ': the OFF list on <html>: ' + s.off);
+    check(s.start === 'Email the landlord about the heating' && s.go && !s.dial && !s.running && !s.pick, name + ': Start with is the first Today task, no dial, pick or timer: ' + JSON.stringify(s));
+    check(s.tasks.length === 2, name + ': Today lists the other two: ' + s.tasks);
+    // The PC's Start with has no padding of its own: nothing at all under the words. Elsewhere the strip's padding is even.
+    check(viewport === laptop ? s.under === 0 : Math.abs(s.under - s.above) <= 2, name + ': no empty row under Start with: ' + JSON.stringify({ above: s.above, under: s.under }));
+    check(s.decide && s.acts.join() === 'Hand it off,Archive,Later', name + ': Time to decide without Do it now: ' + s.acts);
+    check(s.side.join() === 'Constellation', name + ': the apps row keeps Constellation, no Network, Skills or Restless: ' + s.side);
+    check(!s.tray.some((c) => /Music|Restless/.test(c)), name + ': no Music or Restless? chip in the tray: ' + JSON.stringify(s.tray));
+    check(!s.overflow, name + ': nothing sideways');
+    await page.screenshot({ path: file('cards-' + name), fullPage: true });
+    await ctx.close();
+  }
+  check(asked.energy === 0 && asked.dread === 0, 'off: the energy and dread routes are never asked: ' + JSON.stringify(asked));
 }
 
 await browser.close();

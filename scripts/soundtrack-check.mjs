@@ -123,7 +123,10 @@ const onePlay = (w, from, uri, kind) => w.spotify.length === from + 1 && w.spoti
 const browser = await chromium.launch();
 const errors = [];
 const logs = [];
-async function open(w, viewport, { clock = 'fixed', reduce = false, ua = null, touchPoints = null } = {}) {
+// The soundtrack, the dial and the Dread meter are switched off on Morning (app.js OFF, 2026-12-06). These
+// checks switch them back on with ?on= (localhost only), so they still hold for the day they come back;
+// `on: ''` is the live page (section 14).
+async function open(w, viewport, { clock = 'fixed', reduce = false, ua = null, touchPoints = null, on = 'energy,dread,soundtrack' } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, hasTouch: viewport.width < 700, reducedMotion: reduce ? 'reduce' : 'no-preference', ...(ua ? { userAgent: ua } : {}) });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
@@ -155,7 +158,7 @@ async function open(w, viewport, { clock = 'fixed', reduce = false, ua = null, t
   await page.route('**/api/soundtrack/**', w.sound);
   await page.route('**/api/spotify/**', w.spot);
   await page.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + '?c=' + CODE);
+  await page.goto(BASE + '?c=' + CODE + (on ? '&on=' + on : ''));
   if (clock !== 'fixed') await page.clock.runFor(1000);
   await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
   await page.evaluate(() => document.fonts.ready);
@@ -467,6 +470,24 @@ for (const [name, viewport, opts, kind, answer] of [
   const clicks = await page$(page, '__clicks');
   check(onePlay(w, 0, URI('drained'), kind) && clicks.length === 1 && !clicks[0].blocked && (await page.getAttribute(sel, 'href')) === URI('drained') && w.posts.length === 1,
     name + ': kind ' + kind + ', the link still opens, played still sent, with the hub answering ' + answer.status + ': ' + JSON.stringify(w.spotify));
+  await ctx.close();
+}
+
+// 14. Switched off (the live page): a level with a playlist and a running timer with an offer in the hub's
+// answers, and still no Play, no Music chip, no "Music for this?", no dial; the soundtrack, energy and
+// dread routes are never asked; Start with is the first Today task.
+for (const [name, viewport] of [['off pc', PC], ['off phone', PHONE]]) {
+  const w = world({ level: 'drained', running: { task: 'task00000001', name: 'Return the lamp', section: 'today', startedAt: iso('12:50'), dread: null, level: 'drained', source: 'todo', mins: 10 } });
+  const { ctx, page } = await open(w, viewport, { on: '' });
+  const s = await page.evaluate(() => ({
+    plays: [...document.querySelectorAll('a[data-play]')].filter((a) => a.getBoundingClientRect().height > 0).length,
+    dial: document.querySelectorAll('#startDial .dial-btn, #readouts .dial-btn').length,
+    music: !document.getElementById('startMusic').hidden || document.getElementById('startMusic').textContent.trim() !== '',
+    start: document.querySelector('#start .start-text').textContent,
+    running: document.getElementById('start').classList.contains('is-running'),
+  }));
+  check(s.plays === 0 && s.dial === 0 && !s.music && !s.running && s.start === 'Email the landlord about the heating', name + ': nothing of the soundtrack, the dial or the timer, Start with as before: ' + JSON.stringify(s));
+  check(w.gets.energy === 0 && w.gets.dread === 0 && w.posts.length === 0, name + ': the energy, dread and soundtrack routes are never asked: ' + JSON.stringify({ gets: w.gets, posts: w.posts.length }));
   await ctx.close();
 }
 

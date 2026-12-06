@@ -51,6 +51,10 @@ Everything arrives in one answer from `GET /api/morning/:code` on `paul-hub` (th
 
 The bike weather block was taken off the page on 24 September 2026 (work is two minutes away); the Worker still answers `weather`, but the page no longer reads it. Each block fails on its own; the rest of the page still shows.
 
+## Switched off
+
+Since 6 December 2026 some features are hidden from the page but kept: the hub still has their data and routes, the code stays, and the side pages are still there. One list near the top of `app/app.js` names them: `OFF` = lessons (What Claude learned on Sundays), soundtrack (Play, the Music chip, "Music for this?"), dread (the timer strip, Do it now, Biggest lies), energy (the dial, the pick in Start with, Energy this week), network, skills and restless (their words in the apps row; restless also its card and Spare energy this week). The page puts the list on `<html data-off>`; `app.css` hides them with `[data-off~="name"]` and the script leaves them out. To bring one back, take its name out of `OFF`.
+
 ## Secrets
 
 All in the Worker, none here: `TODO_CODE` (the code in the link), `CALENDAR_PUSH_TOKEN` (Odysseus), `FIXED_EVENTS` (archery nights and countdowns, one line of JSON), `BIN_ADDRESS` (postcode and house number) and `BIRTHDAYS` (one line of JSON, `[{"name":"Nick","date":"10-12"}]`, or `"1986-10-12"` to show the age they turn). The private values sit in the gitignored `secrets.local.txt` files. Upload them with `npx wrangler secret bulk` from a temp JSON file, as the todo README shows; piping into `wrangler secret put` stores an empty secret on Windows.
@@ -84,4 +88,4 @@ npm run sw-check               # the service worker with two versions served loc
 npm run icons                  # redraws app/icons/ from the sunrise mark
 ```
 
-On localhost the page talks to `http://localhost:8787` and skips the service worker (add `&sw=1` to test it). Add `&api=https://...` to point it at another Worker.
+On localhost the page talks to `http://localhost:8787` and skips the service worker (add `&sw=1` to test it). Add `&api=https://...` to point it at another Worker. Add `&on=energy,dread` to switch features from `OFF` back on for that visit (localhost only); the checks of those features do.
