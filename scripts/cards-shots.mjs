@@ -81,10 +81,9 @@ async function shoot(data, viewport, name, act, when = NOON) {
   if (act) await act(page);
   const out = await page.evaluate(() => ({
     theme: document.documentElement.dataset.theme,
-    date: document.querySelector('.js-date').getAttribute('aria-label'),
-    eyebrow: document.querySelector('.js-eyebrow').textContent,
+    date: document.querySelector('.js-date').textContent,
     say: document.querySelector('.js-say').textContent,
-    sun: document.querySelector('.sun-stop').className,
+    sun: !!document.querySelector('.sun-stop'),
     href: document.getElementById('startLink').getAttribute('href'),
     agenda: [...document.querySelectorAll('#todayList .evt')].map((li) => li.innerText.replace(/\s+/g, ' ').trim()),
     nextDot: document.querySelectorAll('#todayList .nd.next').length,
@@ -93,9 +92,10 @@ async function shoot(data, viewport, name, act, when = NOON) {
     start: document.getElementById('start').hidden ? '' : document.querySelector('.start-text').textContent,
     today: [...document.querySelectorAll('#todayList li')].map((li) => li.innerText.replace(/\s+/g, ' ').trim()),
     tiles: [...document.querySelectorAll('#todayList .tile, #facts .tile')].map((t) => t.innerText.replace(/\s+/g, ' ').trim()),
-    // The PC (Focus layout, 2026-11-04): the facts on the right, the next line, the tray, the skill bullets.
+    // The PC (the kit, 2026-12-06): the facts as a row under both columns, Coming up's rows, the tray, the skill bullets.
     facts: [...document.querySelectorAll('#facts .tile')].map((t) => t.dataset.k),
-    next: document.getElementById('nextLine').hidden ? null : document.getElementById('nextLine').innerText.replace(/\s+/g, ' ').trim(),
+    next: (() => { const c = document.querySelector('#days .cu'); return c ? c.innerText.replace(/\s+/g, ' ').trim() : null; })(),
+    rail: document.querySelectorAll('#days .cu').length,
     tray: document.getElementById('tray').hidden ? null : [...document.querySelectorAll('#tray .tchip')].map((c) => c.innerText.replace(/\s+/g, ' ').trim()),
     bullets: [...document.querySelectorAll('#todayList .task .tskill')].map((b) => b.title || 'dot'),
     readouts: getComputedStyle(document.getElementById('readouts')).display !== 'none',
@@ -136,12 +136,16 @@ console.log(r);
 check(r.theme === 'light', 'one daylight theme');
 check(r.apps.length === 2 && r.apps[1] === 'Kitchen https://example.com/kitchen/', 'apps row: two https links, javascript: dropped: ' + r.apps);
 check(r.repos.length === 2 && r.repos[0] === 'photo-archive No remote yet', 'not pushed: ' + r.repos);
-check(/^\d{1,2} [A-Z][a-z]+$/.test(r.date), 'the date reads "19 October" to a screen reader: ' + r.date);
+check(/^[A-Z][a-z]+day \d{1,2} [A-Z][a-z]+$/.test(r.date), 'the date line above the clock reads "Sunday 6 December": ' + r.date);
 check(r.start === 'Email the landlord about the heating', 'start with');
 check(r.tasks.length === 2, 'two to-dos after Start with');
-check(/^Good afternoon · \w+day$/.test(r.eyebrow), 'greeting and weekday');
-check(r.say === 'Quiz night at 23:00.', 'the day in one sentence: ' + r.say);
-check(/\bup\b/.test(r.sun), 'sun up at 13:00');
+check(!r.sun, 'no sun dot: the clock is the focal number (the kit, 2026-12-06)');
+// The line under the clock: the day's facts in a few words; the day's sentence only on a day without them.
+check(/^Bins tomorrow · Sam turns 40 on \w+day$/.test(r.say), 'the line under the clock: ' + r.say);
+{
+  const plain = await shoot(answer({ bins: { collections: [] }, birthdays: { birthdays: [] } }), phone, '');
+  check(plain.say === 'Quiz night at 23:00.', 'no facts: the day in one sentence: ' + plain.say);
+}
 check(/^\.\.\/todo\/\?c=/.test(r.href), 'Start with opens the to-do app');
 check(r.agenda.length === 1 && /^23:00 Quiz night$/.test(r.agenda[0]) && r.nextDot === 1, 'today holds today: ' + r.agenda);
 check(r.tiles.length === 6, 'tiles: dinner, bins, birthday, countdown, cleaning, yesterday');
@@ -178,18 +182,18 @@ check(r.days.some((x) => /Film at Filmhuis 19:00$/.test(x)), 'the place is dropp
 check(/Arsenal v Fictional Rovers\s*Last: Lost 0 to 3 at Made Up Town/.test(r.arsenal), 'arsenal');
 check(!r.overflow, 'no sideways scroll on the phone');
 
-r = await shoot(answer({ dark: true }), phone, 'cards-phone-dark', null, at(0, '23:30'));
+// No bins or birthday this week here, so the line under the clock is the evening sentence.
+r = await shoot(answer({ dark: true, bins: { collections: [] }, birthdays: { birthdays: [] } }), phone, 'cards-phone-dark', null, at(0, '23:30'));
 check(r.theme === 'light', 'the same daylight board after sunset');
-check(/\bdown\b/.test(r.sun), 'sun down at 23:30');
 check(/^Nothing more today\. Lunch with a friend tomorrow at 13:00\.$/.test(r.say), 'evening sentence: ' + r.say);
 check(r.band === null, 'no week band on the phone');
 r = await shoot(answer({ todos: { ...answer().todos, items: answer().todos.items.map((x, i) => (i === 1 ? { ...x, skill: 'herblore' } : x)) } }), laptop, 'cards-laptop');
 check(!r.overflow, 'no sideways scroll on the laptop');
-// The PC (Focus layout, 2026-11-04): Start with, the next thing, Today; the coming days and the facts on the right; the rest in the tray.
+// The PC (the kit, 2026-12-06): Start with and Today on the left, Coming up on the right (today's next thing first), the facts in a row under both, the rest in the tray.
 check(r.band === null && !r.readouts, 'focus: no week band and no read-outs on the PC');
-check(r.next === '23:00 Quiz night · in 10 h 00', 'focus: the next thing under Start with: ' + r.next);
-check(r.week === 4 && r.agendaShown === 0, 'focus: the coming days on the right, no agenda rows in Today: ' + r.week);
-check(r.facts.includes('bins') && r.facts.includes('countdown') && r.facts.includes('cleaning') && r.facts.includes('birthday'), 'focus: the facts as cards on the right, each with its kind: ' + r.facts);
+check(r.next === '23:00 Quiz night in 10 h', 'focus: the next thing is Coming up\'s first row, with how long until it: ' + r.next);
+check(r.rail === 5 && r.agendaShown === 0, 'focus: Coming up on the right from today, no agenda rows in Today: ' + r.rail);
+check(r.facts.includes('bins') && r.facts.includes('countdown') && r.facts.includes('cleaning') && r.facts.includes('birthday'), 'focus: the facts as a row of cards, each with its kind: ' + r.facts);
 check(r.bullets.length === r.tasks.length && r.bullets.includes('Herblore') && r.bullets.includes('dot'), 'focus: a skill bullet on a task with a skill, a dot on the rest: ' + r.bullets);
 check(r.panels.length === 0, 'focus: the cards behind the tray are out of the page: ' + r.panels);
 check(r.tray && r.tray.some((c) => /Your turn$/i.test(c)) && r.tray.some((c) => /^Read for you \d+$/.test(c)) && r.tray.some((c) => /^Arsenal/.test(c)), 'focus: the tray has Your turn, Read for you and Arsenal: ' + JSON.stringify(r.tray));
@@ -214,9 +218,13 @@ await shoot(answer(), { width: 820, height: 1180 }, 'cards-tablet');
   await page.screenshot({ path: file('cards-laptop-panel') });
   await page.keyboard.press('Escape');
   p = await st();
-  check(!p.open && !p.shown && p.exp === 'false' && p.focus === 'intake', 'tray: Escape closes it, the focus back on its chip: ' + JSON.stringify(p));
+  check(!p.open && p.exp === 'false' && p.focus === 'intake', 'tray: Escape closes it, the focus back on its chip: ' + JSON.stringify(p));
+  await page.waitForTimeout(260); // the kit's 200 ms exit
+  p = await st();
+  check(!p.shown, 'tray: the panel is gone after its exit: ' + JSON.stringify(p));
   await page.click('#tray [data-panel="intake"]');
   await page.mouse.click(700, 150);
+  await page.waitForTimeout(260);
   p = await st();
   check(!p.open && !p.shown, 'tray: a click outside closes it');
   await page.click('#tray [data-panel="intake"]');
@@ -571,8 +579,8 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
   const w = dworld();
   const { ctx, page } = await openD(w, laptop);
   let s = await ds(page);
-  check(s.start === 'Return the lamp' && s.acts.join() === 'Start,Not this one,Surprise me' && s.startFill === 'rgb(36, 127, 81)' && !s.running && !s.q && !s.chips.length,
-    'dread: the pick has a green Start before Not this one and Surprise me: ' + JSON.stringify(s));
+  check(s.start === 'Return the lamp' && s.acts.join() === 'Start,Not this one,Surprise me' && s.startFill === 'oklch(0.55 0.09 250)' && !s.running && !s.q && !s.chips.length,
+    'dread: the pick has a steel Start (it needs Paul) before Not this one and Surprise me: ' + JSON.stringify(s));
   check(w.gets >= 1, 'dread: the timer is read on opening: ' + w.gets);
   await page.locator('#start').screenshot({ path: file('dread-pc-pick') });
   // Start: one POST, no dread; the strip holds the task, running, with the question.
@@ -581,8 +589,8 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
   s = await ds(page);
   check(w.posts.length === 1 && w.posts[0].path === 'start' && JSON.stringify(w.posts[0].body) === JSON.stringify({ source: 'morning', task: 'task00000001' }),
     'dread: Start sends start once for a double tap, without a dread: ' + JSON.stringify(w.posts));
-  check(s.running && s.start === 'Return the lamp' && s.meta === 'Running since 13:00' && s.metaInk === 'rgb(33, 120, 74)' && !s.note && !s.acts.length && s.tilt === 'none',
-    'dread: the running strip, square, green Running since, no pick buttons: ' + JSON.stringify(s));
+  check(s.running && s.start === 'Return the lamp' && s.meta === 'Running since 13:00' && s.metaInk === 'oklch(0.48 0.09 250)' && !s.note && !s.acts.length && s.tilt === 'none',
+    'dread: the running strip, square, steel Running since, no pick buttons: ' + JSON.stringify(s));
   check(s.q === 'How much do you dread it?' && s.group === 'dreadQ' && s.chips.join() === '1,2,3,4,5' && s.quiet.join() === 'Skip,Stop' && /Barlow Condensed/.test(s.chipFont),
     'dread: the question, five numbers in Barlow Condensed, Skip and Stop: ' + JSON.stringify(s));
   check(s.chipH.every((x) => x >= 44) && s.focus === '1', 'dread: 44 px buttons, the focus on the 1: ' + JSON.stringify({ h: s.chipH, focus: s.focus }));
@@ -764,9 +772,10 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
       invalid: ['wfWho', 'wfWhat'].filter((id) => document.getElementById(id).getAttribute('aria-invalid') === 'true'),
       focus: document.activeElement && document.activeElement.id,
       tiles: [...document.querySelectorAll('#todayList .tile, #facts .tile')].map((t) => t.innerText.replace(/\s+/g, ' ').trim()),
-    // The PC (Focus layout, 2026-11-04): the facts on the right, the next line, the tray, the skill bullets.
+    // The PC (the kit, 2026-12-06): the facts as a row under both columns, Coming up's rows, the tray, the skill bullets.
     facts: [...document.querySelectorAll('#facts .tile')].map((t) => t.dataset.k),
-    next: document.getElementById('nextLine').hidden ? null : document.getElementById('nextLine').innerText.replace(/\s+/g, ' ').trim(),
+    next: (() => { const c = document.querySelector('#days .cu'); return c ? c.innerText.replace(/\s+/g, ' ').trim() : null; })(),
+    rail: document.querySelectorAll('#days .cu').length,
     tray: document.getElementById('tray').hidden ? null : [...document.querySelectorAll('#tray .tchip')].map((c) => c.innerText.replace(/\s+/g, ' ').trim()),
     bullets: [...document.querySelectorAll('#todayList .task .tskill')].map((b) => b.title || 'dot'),
     readouts: getComputedStyle(document.getElementById('readouts')).display !== 'none',
@@ -879,12 +888,12 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
     check(s.nullCard === true, 'waiting: no card without the block');
   }
 
-  // The phone: after Today, before Projects; the form fits, nothing scrolls sideways.
+  // The phone (the kit, 2026-12-06): the tray's order after Today, so after Projects; the form fits, nothing scrolls sideways.
   {
     const pw = wworld();
     const p = await openW(pw, phone);
     s = await ws(p.page);
-    check(s.order[1] < s.order[2] && s.order[2] < s.order[3], 'waiting phone: after Today, before Projects: ' + s.order);
+    check(s.order[0] < s.order[1] && s.order[1] < s.order[3] && s.order[3] < s.order[2], 'waiting phone: after Today and Projects (the tray\'s order): ' + s.order);
     check(!s.overflow, 'waiting phone: no sideways scroll');
     await p.page.screenshot({ path: file('waiting-phone'), fullPage: true });
     await p.page.click('#waitAdd');
@@ -992,7 +1001,7 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
   check(s.metas[0] === `From A newsletter · forwarded ${hmIn(t1)}` && s.metas[1] === 'From Nick · forwarded yesterday'
     && s.metas[2] === `Forwarded ${shortIn(t3)}` && s.metas[3] === `From The bank · forwarded ${shortIn(t4)}`, 'mail: meta lines: ' + JSON.stringify(s.metas));
   check(s.btns.every((b) => b === 'Done,Drop'), 'mail: Done and Drop on each row: ' + s.btns);
-  check(s.edge === 'rgb(127, 166, 207)', 'mail: event-blue holder tick: ' + s.edge);
+  check(s.edge === 'rgb(201, 206, 213)', 'mail: a grey holder tick (colour is kept for meaning, the kit): ' + s.edge);
   check(s.oneLine === true, 'mail: a long subject stays on one line with an ellipsis');
   check(s.lastMailBottom <= s.firstLetterTop && s.letters.length === 2 && /^letter Insurance letter/i.test(s.letters[0]), 'mail: rows above the letters: ' + s.lastMailBottom + ' / ' + s.firstLetterTop);
   check(s.note === '5 this week', 'mail: the count line adds the 3 mails from the last 7 days to the 2 letters: ' + s.note);
@@ -1064,7 +1073,7 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
   {
     const p = await openM(mworld(), phone);
     s = await ms(p.page);
-    check(s.order.join() === '6,7,8', 'mail phone: Read for you keeps its place (after Parked, before Lately): ' + s.order);
+    check(s.order.join() === '12,8,11', 'mail phone: Read for you in the tray\'s order (after Waiting on, before Lately and Parked): ' + s.order);
     check(!s.overflow && s.btnH.length === 8 && s.btnH.every((h) => h >= 44), 'mail phone: no sideways scroll, 44 px buttons: ' + s.btnH);
     await p.page.screenshot({ path: file('mail-phone'), fullPage: true });
     await p.page.click('#mailList .mail-row:first-child .mail-subj');
@@ -1199,8 +1208,8 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
   let s = await as(page);
   check(s.shown && s.head === 'Time to decide' && s.passed === 'Passed on 7 times' && s.name === 'Call the bank about the old account' && s.meta === 'Soon',
     'decide: the first due task, Passed on 7 times, Soon: ' + JSON.stringify(s));
-  check(s.acts.join() === 'Do it now,Hand it off,Archive,Later' && s.nowFill === 'rgb(36, 127, 81)' && s.laterRight === 0,
-    'decide: Do it now green first, Later quiet on the right: ' + JSON.stringify({ acts: s.acts, fill: s.nowFill, right: s.laterRight }));
+  check(s.acts.join() === 'Do it now,Hand it off,Archive,Later' && s.nowFill === 'oklch(0.55 0.09 250)' && s.laterRight === 0,
+    'decide: Do it now steel first, Later quiet on the right: ' + JSON.stringify({ acts: s.acts, fill: s.nowFill, right: s.laterRight }));
   check(s.link === 'Archived (2)' && !s.todayLink && w.gets >= 1, 'decide: Archived (2) on the card, read on opening: ' + JSON.stringify({ link: s.link, gets: w.gets }));
   check(await page.evaluate(() => { const a = document.getElementById('start').getBoundingClientRect(), d = document.getElementById('decide').getBoundingClientRect(), t = document.querySelector('.card-today').getBoundingClientRect(); return d.top > a.bottom && d.bottom < t.top; }),
     'decide: the card sits between Start with and Today');
@@ -1316,8 +1325,8 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
     const { ctx, page } = await openA(pw, phone);
     let s = await as(page);
     check(s.shown && s.actH.every((x) => x >= 44) && !s.overflow, 'decide phone: shown, 44 px, no sideways scroll: ' + JSON.stringify(s));
-    check(await page.evaluate(() => { const a = document.getElementById('start').getBoundingClientRect(), d = document.getElementById('decide').getBoundingClientRect(), t = document.querySelector('.card-today').getBoundingClientRect(); return d.top > a.bottom && d.bottom < t.top; }),
-      'decide phone: between Start with and Today');
+    check(await page.evaluate(() => { const t = document.querySelector('.card-today').getBoundingClientRect(), c = document.getElementById('coming').getBoundingClientRect(), d = document.getElementById('decide').getBoundingClientRect(), p = document.getElementById('projects'); return d.top > t.bottom && d.top > c.bottom && (p.hidden || d.bottom < p.getBoundingClientRect().top); }),
+      'decide phone: the first of the tray\'s cards, after Today and Coming up, before Projects');
     await page.locator('#decide').screenshot({ path: file('archive-phone-card') });
     await page.setViewportSize({ width: 375, height: 812 });
     await page.waitForTimeout(100);

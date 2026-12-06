@@ -278,7 +278,7 @@ for (const [name, viewport, dark] of [['week-pc', { width: 1440, height: 1000 },
     e.querySelector('.ww-days').textContent.trim(), e.classList.contains('due') ? 'due' : ''].join('|')).join(' / '));
   check(await wrows() === 'The ministry about the policy officer application|Email · chased once|14 days|due / The agency about the application|Email|13 days|due'
     + ' / The accountant about the tax overview · for Nick|Phone|3 days| / The council about the parking permit|Letter|today|', name + ': waiting rows, oldest first: ' + await wrows());
-  check(await page.$$eval('#wkWait .ww', (els) => els.map((e) => getComputedStyle(e, '::before').backgroundColor).join()) === 'rgb(226, 169, 59),rgb(226, 169, 59),rgb(207, 199, 179),rgb(207, 199, 179)', name + ': amber edge only where a chase is due');
+  check(await page.$$eval('#wkWait .ww', (els) => els.map((e) => getComputedStyle(e, '::before').backgroundColor).join()) === 'rgb(226, 169, 59),rgb(226, 169, 59),rgb(201, 206, 213),rgb(201, 206, 213)', name + ': amber edge only where a chase is due, grey on the rest');
   check(await page.textContent('#wkWaitNote') === '4 open' && await page.textContent('#wkWaitFoot') === 'Resolved this week 2 · Chased this week 3', name + ': waiting note and footer: ' + await page.textContent('#wkWaitFoot'));
   check(await page.evaluate(() => { const a = document.getElementById('wkWaitCard').getBoundingClientRect(), v = document.getElementById('weekView').getBoundingClientRect(), g = document.getElementById('wkWait'); return a.width > v.width * 0.9 && g.scrollWidth <= g.clientWidth; }), name + ': the waiting card spans the width, nothing cut off');
   const wsizes = await page.$$eval('#wkWait .ww:first-child .pbtn', (b) => b.map((x) => Math.round(x.getBoundingClientRect().height)));
@@ -479,7 +479,7 @@ for (const [name, viewport] of [['week-pc-archive-one', { width: 1440, height: 1
     check(s.q === ORACLE_Q && s.qSize === (pc ? '30px' : '24px') && s.qWeight === '500' && s.qMax === '900px', name + ': the question in large type: ' + JSON.stringify({ size: s.qSize, weight: s.qWeight, max: s.qMax }));
     check(s.form && s.label === 'Your answer' && s.labelFor === 'orText' && s.rows === 3 && s.max === 1000 && s.ph === 'A sentence or two is enough',
       name + ': Your answer, 3 rows, 1000 characters, the placeholder: ' + JSON.stringify({ label: s.label, rows: s.rows, max: s.max, ph: s.ph }));
-    check(s.btns.join() === 'Save answer,Not this week' && s.saveFill === 'rgb(36, 127, 81)', name + ': Save answer (green) and Not this week: ' + JSON.stringify({ btns: s.btns, fill: s.saveFill }));
+    check(s.btns.join() === 'Save answer,Not this week' && s.saveFill === 'oklch(0.55 0.09 250)', name + ': Save answer (steel: it needs Paul) and Not this week: ' + JSON.stringify({ btns: s.btns, fill: s.saveFill }));
     check(!s.line && !s.overflow && (pc || s.targets.every((x) => x >= 44)), name + ': no line over the Week view, nothing sideways, 44 px on the phone: ' + JSON.stringify({ line: s.line, targets: s.targets }));
     await page.locator('#orCard').screenshot({ path: file(name + '-open') });
     if (pc) await page.screenshot({ path: file(name), fullPage: true });
