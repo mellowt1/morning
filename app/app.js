@@ -1538,6 +1538,7 @@
   const FACT_ICON = {
     dinner: '<img src="icons/apps/kitchen.png" alt="" width="22" height="22">',
     dough: '<img src="icons/apps/kitchen.png" alt="" width="22" height="22">',
+    'plan-week': '<img src="icons/apps/kitchen.png" alt="" width="22" height="22">',
     'eating-out': svg('<path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5M9 3v5M17 3c-2 1.5-3 4-3 7h3v11"/>'),
     bins: svg('<path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'),
     cleaning: svg('<path d="M14 3l-4 8M6 13h10l1 8H5zM9 17v4M13 17v4M19 4l.5 1.5L21 6l-1.5.5L19 8l-.5-1.5L17 6l1.5-.5z"/>'),
@@ -1547,10 +1548,15 @@
     yesterday: svg('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'),
   };
   const factKey = (label) => String(label).toLowerCase().trim().replace(/\s+/g, '-');
-  const tile = (label, value, sub = '', title = '') =>
-    `<div class="tile" data-k="${esc(factKey(label))}" title="${esc(title || [plain(value), plain(sub)].filter(Boolean).join(' · '))}">` +
-    `<span class="tile-ico" aria-hidden="true">${FACT_ICON[factKey(label)] || svg('<circle cx="12" cy="12" r="3"/>')}</span><span class="tile-label">${esc(label)}</span>` +
-    `<span class="tile-value">${value}</span>${sub ? `<span class="tile-sub">${sub}</span>` : ''}</div>`;
+  // With an href the whole card is a link (a small chevron in its label row says so); k names the kind
+  // when the label is not its name.
+  const tile = (label, value, sub = '', title = '', { k = factKey(label), href = '' } = {}) => {
+    const tag = href ? 'a' : 'div';
+    return `<${tag} class="tile" data-k="${esc(k)}"${href ? ` href="${esc(href)}" rel="noreferrer"` : ''} title="${esc(title || [plain(value), plain(sub)].filter(Boolean).join(' · '))}">` +
+      `<span class="tile-ico" aria-hidden="true">${FACT_ICON[k] || svg('<circle cx="12" cy="12" r="3"/>')}</span><span class="tile-label">${esc(label)}</span>` +
+      (href ? `<span class="tile-go" aria-hidden="true">${svg('<path d="M9 6l6 6-6 6"/>')}</span>` : '') +
+      `<span class="tile-value">${value}</span>${sub ? `<span class="tile-sub">${sub}</span>` : ''}</${tag}>`;
+  };
 
   const subHead = (label, count) =>
     `<div class="sub-head"><span>${esc(label)}</span>${count !== undefined ? `<span class="sub-count">${esc(count)}</span>` : ''}</div>`;
@@ -1581,6 +1587,25 @@
       return tile('Dough', mix, on ? 'For ' + esc(on) : '');
     }
     return tile('Dinner', esc(k.tonight.title), mix);
+  }
+
+  /* Sunday, with next week's dinners not planned yet: the hub sends kitchen.planWeek while fewer than
+   * 4 of the 7 are on the plan, and drops it at 4. The card opens Kitchen on that week's Week view:
+   * the Kitchen link from the apps row (it carries the code, so it lives in the Worker's LINKS
+   * secret, never here) with #week=<week>&p=<whose plan> on the end. No Kitchen link: a plain card. */
+  function planWeekTile(k, l) {
+    const p = ok(k) && k.planWeek;
+    if (!p || typeof p !== 'object' || !/^\d{4}-W\d{2}$/.test(String(p.week))) return '';
+    const app = l && ok(l) && Array.isArray(l.links) ? l.links.find((x) => /kitchen/i.test(String(x.name)) && /^https:\/\//.test(String(x.url))) : null;
+    let href = '';
+    if (app) {
+      try {
+        const u = new URL(app.url);
+        u.hash = 'week=' + p.week + (/^[a-z]{1,20}$/.test(String(p.who || '')) ? '&p=' + p.who : '');
+        href = u.href;
+      } catch (e) { href = ''; }
+    }
+    return tile(String(p.label || 'Next week'), esc(p.value || 'Plan dinners'), esc(p.sub || ''), href ? 'Plan next week in Kitchen' : '', { k: 'plan-week', href });
   }
 
   /* Out for dinner: the hub's dinner.away from Day, with the event's title (Kitchen shows only
@@ -1685,6 +1710,7 @@
       tiles += chaseTile(data.waiting);
       const away = nextAway(data.dinner, now);
       tiles += dinnerTile(data.kitchen, !!away && away.date === ymd(now));
+      tiles += planWeekTile(data.kitchen, data.links);
       tiles += awayTiles(data.dinner, now);
       const bin = binLine(data.bins, now);
       if (bin) tiles += tile('Bins', bin.soon ? `<span class="soon-text">${esc(bin.when)}</span>` : esc(bin.when), esc(bin.what));
@@ -2295,6 +2321,11 @@
     if (!w) return null;
     $('wkLabel').textContent = `Week ${w.week} · ${span(w.from, w.to)}`;
     if (!on) return null;
+
+    // Next week's dinners, while there are fewer than 4 (the card from Today's facts row)
+    const pw = planWeekTile(data.kitchen, data.links);
+    $('wkFacts').hidden = !pw;
+    setHTML($('wkFacts'), pw ? `<div class="tiles">${pw}</div>` : '');
 
     // The Oracle: this week's question, on top
     renderOracleCard(w);

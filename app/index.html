@@ -78,6 +78,9 @@
   </div>
 
   <div id="weekView" class="week-view" hidden>
+    <!-- Next week's dinners still to plan (the hub's kitchen.planWeek): the same card as in Today's facts
+         row, here because Sunday opens on the Week view. Hidden on every other Sunday. -->
+    <section id="wkFacts" class="facts wk-facts" aria-label="Next week" hidden></section>
     <!-- The Oracle (paul-hub src/oracle.js): one question about the week, asked on Sunday morning from
          Paul's own data (data.week.oracle). Open: the answer box. Answered: "You said" with Change.
          Put aside: the question and "Put aside.". No question this week: no card. The form is plain

@@ -178,8 +178,9 @@ const consoleLines = [];
 // The four Sunday cards Morning has switched off (app.js OFF, 2026-12-06) are switched back on here with
 // ?on= (localhost only), so their checks still hold for the day one comes back; `on: ''` is the live page.
 const ON = 'lessons,energy,dread,restless';
-async function open(viewport, { dark = false, now = SUNDAY, empty = false, dread, archive, oracle, on = ON } = {}) {
+async function open(viewport, { dark = false, now = SUNDAY, empty = false, dread, archive, oracle, on = ON, extra = null } = {}) {
   const w = world(now, empty, dread, archive, oracle);
+  if (extra) { const base = w.answer.bind(w); w.answer = () => ({ ...base(), ...extra }); }
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, hasTouch: viewport.width < 700, colorScheme: dark ? 'dark' : 'light' });
   const page = await ctx.newPage();
   const errors = [];
@@ -598,6 +599,33 @@ for (const [name, viewport] of [['off-pc', { width: 1440, height: 1000 }], ['off
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': nothing sideways');
   await page.screenshot({ path: file('week-' + name), fullPage: true });
   check(errors.length === 0, name + ': no page errors ' + errors.join('; '));
+  await ctx.close();
+}
+// Next week's dinners still to plan (the hub's kitchen.planWeek, 2026-12-06): Sunday opens on the Week view,
+// so the card from Today's facts row sits at the top of it too, a fact card's width, opening Kitchen on next week.
+{
+  const plan = { k: 'plan-week', label: 'Next week', value: 'Plan dinners', sub: '1 of 7 planned', week: '2026-W43', who: 'paul', planned: 1, days: 7 };
+  const extra = { kitchen: { tonight: null, mixToday: false, pizzaOn: null, planWeek: plan }, links: { links: [{ name: 'Kitchen', url: 'https://example.com/kitchen/' }] } };
+  for (const [name, viewport] of [['planweek-pc', { width: 1440, height: 900 }], ['planweek-phone', { width: 390, height: 844 }]]) {
+    const { page, ctx, errors } = await open(viewport, { extra, on: '' });
+    const s = await page.evaluate(() => {
+      const c = document.querySelector('#wkFacts a.tile[data-k="plan-week"]');
+      const or = document.getElementById('orCard');
+      return c ? { href: c.getAttribute('href'), text: c.innerText.replace(/\s+/g, ' ').trim(), w: Math.round(c.getBoundingClientRect().width),
+        above: c.getBoundingClientRect().bottom <= or.getBoundingClientRect().top, inView: c.getBoundingClientRect().bottom <= innerHeight,
+        today: !!document.querySelector('#facts .tile[data-k="plan-week"]') } : null;
+    });
+    check(s && s.href === 'https://example.com/kitchen/#week=2026-W43&p=paul' && s.text === 'Next week Plan dinners 1 of 7 planned', name + ': the card on top of the Week view opens Kitchen on next week: ' + JSON.stringify(s));
+    check(s && s.above && s.inView, name + ': above the question, in view without scrolling: ' + JSON.stringify(s));
+    check(s && s.w <= (viewport.width < 700 ? 200 : 320), name + ': a fact card\'s width, not the whole row: ' + (s && s.w));
+    check(s && s.today, name + ': the same card in Today\'s facts row');
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': nothing sideways');
+    await page.screenshot({ path: file('week-' + name) });
+    check(errors.length === 0, name + ': no page errors ' + errors.join('; '));
+    await ctx.close();
+  }
+  const { page, ctx } = await open({ width: 1440, height: 900 }, { on: '' });
+  check(!(await shown(page, '#wkFacts')), 'planweek: no card on the Week view without kitchen.planWeek');
   await ctx.close();
 }
 {

@@ -1602,6 +1602,76 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
   check(asked.energy === 0 && asked.dread === 0, 'off: the energy and dread routes are never asked: ' + JSON.stringify(asked));
 }
 
+// Sunday's "Next week · Plan dinners" (the hub's kitchen.planWeek, 2026-12-06): while fewer than 4 of next
+// week's dinners are planned, one fact card that opens Kitchen on that week's Week view, through the apps
+// row's Kitchen link with #week=<week>&p=<who>. Never green; one row at 1440 x 900 above the tray; the phone too.
+{
+  const plan = { k: 'plan-week', label: 'Next week', value: 'Plan dinners', sub: '2 of 7 planned', week: '2026-W50', who: 'paul', planned: 2, days: 7 };
+  const sunday = answer({ kitchen: { ...answer().kitchen, planWeek: plan } });
+  const KITCHEN_AT = 'https://example.com/kitchen/#week=2026-W50&p=paul';
+  const card = (page) => page.evaluate(() => {
+    const c = document.querySelector('#facts .tile[data-k="plan-week"]');
+    if (!c) return null;
+    const box = (e) => e.getBoundingClientRect();
+    const tiles = [...document.querySelectorAll('#facts .tile')];
+    const tray = document.getElementById('tray');
+    const v = c.querySelector('.tile-value');
+    return {
+      tag: c.tagName, href: c.getAttribute('href'), text: c.innerText.replace(/\s+/g, ' ').trim(),
+      tint: getComputedStyle(c).getPropertyValue('--tint').trim(), go: !!c.querySelector('.tile-go svg'), icon: !!c.querySelector('.tile-ico img[src$="kitchen.png"]'),
+      rows: [...new Set(tiles.map((t) => Math.round(box(t).top)))].length,
+      factsBottom: Math.round(box(document.getElementById('facts')).bottom),
+      trayTop: tray && !tray.hidden && getComputedStyle(tray).display !== 'none' ? Math.round(box(tray).top) : null,
+      fits: tiles.every((t) => { const x = t.querySelector('.tile-value'); return x.scrollWidth <= x.clientWidth + 1; }),
+      valueFits: v.scrollWidth <= v.clientWidth + 1 && v.scrollHeight <= v.clientHeight + 1,
+      w: Math.round(box(c).width),
+    };
+  });
+  for (const [vp, name] of [[laptop, 'cards-laptop-planweek'], [phone, 'cards-phone-planweek']]) {
+    let c = null;
+    const r = await shoot(sunday, vp, name, async (page) => { c = await card(page); });
+    const where = vp === laptop ? 'plan week (PC)' : 'plan week (phone)';
+    check(c && c.tag === 'A' && c.href === KITCHEN_AT, where + ': the whole card is a link onto next week in Kitchen: ' + JSON.stringify(c && c.href));
+    check(c && c.text === 'Next week Plan dinners 2 of 7 planned', where + ': "Next week · Plan dinners · 2 of 7 planned": ' + (c && c.text));
+    check(c && c.icon && c.go, where + ': Kitchen\'s icon, and a chevron that says it opens');
+    check(c && c.tint.toUpperCase() === '#FCEAE6', where + ': a pale red tint, not green (green means done): ' + (c && c.tint));
+    check(r.facts.indexOf('plan-week') === r.facts.indexOf('dinner') + 1, where + ': right after Dinner: ' + r.facts);
+    check(c && c.valueFits && c.fits, where + ': every value fits its card: ' + JSON.stringify(c));
+    check(!r.overflow, where + ': nothing sideways');
+    if (vp === laptop) {
+      check(c && c.rows === 1, where + ': the facts stay one row at 1440: ' + JSON.stringify(c));
+      check(c && c.trayTop !== null && c.factsBottom <= c.trayTop, where + ': the row ends above the tray on a 900 px screen: ' + JSON.stringify(c && [c.factsBottom, c.trayTop]));
+    }
+  }
+  // No card without planWeek (a weekday, or 4 planned); no Kitchen link: a plain card, nothing to follow.
+  let r = await shoot(answer(), laptop, '');
+  check(!r.facts.includes('plan-week'), 'plan week: no card when the hub sends no planWeek: ' + r.facts);
+  let c = null;
+  await shoot({ ...sunday, links: { links: [{ name: 'To-do', url: 'https://example.com/todo/' }] } }, laptop, '', async (page) => { c = await card(page); });
+  check(c && c.tag === 'DIV' && !c.href && !c.go, 'plan week: without a Kitchen link the card is plain: ' + JSON.stringify(c && [c.tag, c.href]));
+  // The press, then the tap: Kitchen opens on next week.
+  const ctx = await browser.newContext({ viewport: laptop });
+  const page = await ctx.newPage();
+  await page.clock.setFixedTime(new Date(NOON));
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.route('**/api/morning/**', (q) => q.fulfill({ json: sunday, headers: { 'Access-Control-Allow-Origin': '*' } }));
+  await page.route('**/site.**espn.com/**', (q) => q.abort());
+  await page.route('https://example.com/**', (q) => q.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Kitchen</title>' }));
+  await page.goto(BASE + '?c=' + CODE);
+  await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
+  await page.waitForTimeout(1600);
+  const at = await page.locator('#facts a.tile[data-k="plan-week"]').boundingBox();
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(250);
+  const pressed = await page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('#facts a.tile')).transform).a);
+  check(Math.abs(pressed - 0.97) < 0.005, 'plan week: a press gives to .97: ' + pressed);
+  await page.mouse.up();
+  await page.waitForURL(/example\.com/);
+  check(page.url() === KITCHEN_AT, 'plan week: the tap opens Kitchen on next week: ' + page.url());
+  await ctx.close();
+}
+
 await browser.close();
 if (errors.length) { console.error(errors.join('\n')); failed = true; }
 console.log(`${checks - fails} of ${checks} checks pass`);
