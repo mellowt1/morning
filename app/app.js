@@ -1610,18 +1610,18 @@
    * the whole text is on hover when a line is cut. */
   const plain = (html) => String(html).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
   // Each kind of fact has its own icon and colour on the PC (data-k); the phone keeps the plain tiles.
-  const svg = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
+  const svg = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
   const FACT_ICON = {
     dinner: '<img src="icons/apps/kitchen.png" alt="" width="22" height="22">',
     dough: '<img src="icons/apps/kitchen.png" alt="" width="22" height="22">',
     'plan-week': '<img src="icons/apps/kitchen.png" alt="" width="22" height="22">',
-    'eating-out': svg('<path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5M9 3v5M17 3c-2 1.5-3 4-3 7h3v11"/>'),
-    bins: svg('<path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'),
-    cleaning: svg('<path d="M14 3l-4 8M6 13h10l1 8H5zM9 17v4M13 17v4M19 4l.5 1.5L21 6l-1.5.5L19 8l-.5-1.5L17 6l1.5-.5z"/>'),
-    birthday: svg('<path d="M4 21h16v-8H4zM4 16c2 1 4 1 6 0s4-1 6 0 3 1 4 0M12 13V9M12 6.5c.8-.8.8-1.7 0-2.5-.8.8-.8 1.7 0 2.5z"/>'),
-    countdown: svg('<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9"/>'),
-    'chases-due': svg('<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/>'),
-    yesterday: svg('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'),
+    'eating-out': svg('<path d="M7 3v7.5A2 2 0 0 0 9 12.5V21M5 3v5M9 3v5M17.5 3c-2 1.5-3 4-3 7.5h3V21"/>'),
+    bins: svg('<path d="M4.5 7h15M10 7V4.5h4V7M6.5 7l1 10.5h9l1-10.5"/><circle cx="9" cy="20" r="1.3"/><circle cx="15" cy="20" r="1.3"/>'),
+    cleaning: svg('<path d="M14.5 3.5l-3.8 7.5M6.5 13h10.5l1 7.5H5.5zM9.5 16.5v4M13.5 16.5v4M18.5 3.5l.5 1.5 1.5.5-1.5.5-.5 1.5-.5-1.5-1.5-.5 1.5-.5z"/>'),
+    birthday: svg('<path d="M4.5 20.5h15V13h-15zM4.5 16.5c2.5 1 5 1 7.5 0s5-1 7.5 0M12 13V9.5M12 7c.9-.8.9-1.8 0-2.7-.9.9-.9 1.9 0 2.7z"/>'),
+    countdown: svg('<path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 4.5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 4.5-8 8.5s8 3.5 8 8.5"/>'),
+    'chases-due': svg('<path d="M4.5 12a7.5 7.5 0 1 0 2.6-5.7M4.5 4v4h4"/>'),
+    yesterday: svg('<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.9l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8z"/>'),
   };
   const factKey = (label) => String(label).toLowerCase().trim().replace(/\s+/g, '-');
   // With an href the whole card is a link (a small chevron in its label row says so); k names the kind
