@@ -579,7 +579,7 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
   const w = dworld();
   const { ctx, page } = await openD(w, laptop);
   let s = await ds(page);
-  check(s.start === 'Return the lamp' && s.acts.join() === 'Start,Not this one,Surprise me' && s.startFill === 'oklch(0.55 0.09 250)' && !s.running && !s.q && !s.chips.length,
+  check(s.start === 'Return the lamp' && s.acts.join() === 'Start,Not this one,Surprise me' && s.startFill === 'oklch(0.53 0.15 252)' && !s.running && !s.q && !s.chips.length,
     'dread: the pick has a steel Start (it needs Paul) before Not this one and Surprise me: ' + JSON.stringify(s));
   check(w.gets >= 1, 'dread: the timer is read on opening: ' + w.gets);
   await page.locator('#start').screenshot({ path: file('dread-pc-pick') });
@@ -589,10 +589,10 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
   s = await ds(page);
   check(w.posts.length === 1 && w.posts[0].path === 'start' && JSON.stringify(w.posts[0].body) === JSON.stringify({ source: 'morning', task: 'task00000001' }),
     'dread: Start sends start once for a double tap, without a dread: ' + JSON.stringify(w.posts));
-  check(s.running && s.start === 'Return the lamp' && s.meta === 'Running since 13:00' && s.metaInk === 'oklch(0.48 0.09 250)' && !s.note && !s.acts.length && s.tilt === 'none',
+  check(s.running && s.start === 'Return the lamp' && s.meta === 'Running since 13:00' && s.metaInk === 'oklch(0.47 0.15 254)' && !s.note && !s.acts.length && s.tilt === 'none',
     'dread: the running strip, square, steel Running since, no pick buttons: ' + JSON.stringify(s));
-  check(s.q === 'How much do you dread it?' && s.group === 'dreadQ' && s.chips.join() === '1,2,3,4,5' && s.quiet.join() === 'Skip,Stop' && /Barlow Condensed/.test(s.chipFont),
-    'dread: the question, five numbers in Barlow Condensed, Skip and Stop: ' + JSON.stringify(s));
+  check(s.q === 'How much do you dread it?' && s.group === 'dreadQ' && s.chips.join() === '1,2,3,4,5' && s.quiet.join() === 'Skip,Stop' && /Geist/.test(s.chipFont),
+    'dread: the question, five numbers in Geist, Skip and Stop: ' + JSON.stringify(s));
   check(s.chipH.every((x) => x >= 44) && s.focus === '1', 'dread: 44 px buttons, the focus on the 1: ' + JSON.stringify({ h: s.chipH, focus: s.focus }));
   check(s.label === 'Start with: Return the lamp, Running since 13:00. Opens the to-do app.' && s.tasks.length === 3, 'dread: the link says it runs, Today unchanged: ' + JSON.stringify(s));
   const row = await page.evaluate(() => [...document.querySelectorAll('#startDread .dread-chip, #startDread .dread-quiet')].map((b) => Math.round(b.getBoundingClientRect().top)));
@@ -1208,7 +1208,7 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
   let s = await as(page);
   check(s.shown && s.head === 'Time to decide' && s.passed === 'Passed on 7 times' && s.name === 'Call the bank about the old account' && s.meta === 'Soon',
     'decide: the first due task, Passed on 7 times, Soon: ' + JSON.stringify(s));
-  check(s.acts.join() === 'Do it now,Hand it off,Archive,Later' && s.nowFill === 'oklch(0.55 0.09 250)' && s.laterRight === 0,
+  check(s.acts.join() === 'Do it now,Hand it off,Archive,Later' && s.nowFill === 'oklch(0.53 0.15 252)' && s.laterRight === 0,
     'decide: Do it now steel first, Later quiet on the right: ' + JSON.stringify({ acts: s.acts, fill: s.nowFill, right: s.laterRight }));
   check(s.link === 'Archived (2)' && !s.todayLink && w.gets >= 1, 'decide: Archived (2) on the card, read on opening: ' + JSON.stringify({ link: s.link, gets: w.gets }));
   check(await page.evaluate(() => { const a = document.getElementById('start').getBoundingClientRect(), d = document.getElementById('decide').getBoundingClientRect(), t = document.querySelector('.card-today').getBoundingClientRect(); return d.top > a.bottom && d.bottom < t.top; }),

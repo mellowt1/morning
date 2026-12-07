@@ -256,7 +256,7 @@ for (const [name, viewport, dark] of [['week-pc', { width: 1440, height: 1000 },
   // Biggest lies: name, "dreaded N" in amber condensed, "took N min"; three tiles (– with no ratings); the footer.
   const lies = await page.$$eval('#wkLies .dr-lie', (els) => els.map((e) => [...e.children].map((c) => c.textContent.trim()).join('|')).join(' / '));
   check(lies === 'Call the insurance about the claim|dreaded 5|took 6 min / Book the car service|dreaded 4|took 12 min', name + ': biggest lies rows: ' + lies);
-  check(await page.$eval('#wkLies .dr-dread', (e) => getComputedStyle(e).color === 'rgb(138, 83, 0)' && /Barlow Condensed/.test(getComputedStyle(e).fontFamily)), name + ': dreaded N is amber, Barlow Condensed');
+  check(await page.$eval('#wkLies .dr-dread', (e) => getComputedStyle(e).color === 'rgb(138, 83, 0)' && /Geist/.test(getComputedStyle(e).fontFamily)), name + ': dreaded N is amber, Geist');
   const dtiles = await page.$$eval('#wkDreadLevels .dr-tile', (els) => els.map((e) => e.querySelector('.dr-k').textContent + ' ' + (e.querySelector('.dr-v [aria-hidden]') ? '–' : e.querySelector('.dr-v').textContent)).join(', '));
   check(dtiles === 'Wired 2.5, Normal 3.0, Drained –' && await page.textContent('#wkDreadLevels .sr') === 'no ratings', name + ': average dread tiles: ' + dtiles);
   check(await page.textContent('#wkDreadFoot') === 'From 9 started tasks. Skipped this week: 6 (Not this one, snoozes, moved out of Today).', name + ': dread footer: ' + await page.textContent('#wkDreadFoot'));
@@ -480,7 +480,7 @@ for (const [name, viewport] of [['week-pc-archive-one', { width: 1440, height: 1
     check(s.q === ORACLE_Q && s.qSize === (pc ? '30px' : '24px') && s.qWeight === '500' && s.qMax === '900px', name + ': the question in large type: ' + JSON.stringify({ size: s.qSize, weight: s.qWeight, max: s.qMax }));
     check(s.form && s.label === 'Your answer' && s.labelFor === 'orText' && s.rows === 3 && s.max === 1000 && s.ph === 'A sentence or two is enough',
       name + ': Your answer, 3 rows, 1000 characters, the placeholder: ' + JSON.stringify({ label: s.label, rows: s.rows, max: s.max, ph: s.ph }));
-    check(s.btns.join() === 'Save answer,Not this week' && s.saveFill === 'oklch(0.55 0.09 250)', name + ': Save answer (steel: it needs Paul) and Not this week: ' + JSON.stringify({ btns: s.btns, fill: s.saveFill }));
+    check(s.btns.join() === 'Save answer,Not this week' && s.saveFill === 'oklch(0.53 0.15 252)', name + ': Save answer (steel: it needs Paul) and Not this week: ' + JSON.stringify({ btns: s.btns, fill: s.saveFill }));
     check(!s.line && !s.overflow && (pc || s.targets.every((x) => x >= 44)), name + ': no line over the Week view, nothing sideways, 44 px on the phone: ' + JSON.stringify({ line: s.line, targets: s.targets }));
     await page.locator('#orCard').screenshot({ path: file(name + '-open') });
     if (pc) await page.screenshot({ path: file(name), fullPage: true });

@@ -1554,6 +1554,8 @@
     box.classList.toggle('is-pick', !!ep && !run);
     box.classList.toggle('is-out', !!ep && !run && !ep.pick.task);
     box.classList.toggle('is-running', !!run);
+    // Kit v2: Start with is set huge; a long task steps down a size so it stays within three lines.
+    box.classList.toggle('is-long', name.length > 44);
     meta.classList.toggle('start-run', !!run);
     // The strip is rebuilt when a rating changes: the focus stays on the number (or Stop).
     const dbox = $('startDread');

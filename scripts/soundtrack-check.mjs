@@ -235,7 +235,7 @@ const PHONE = { width: 390, height: 844 };
   s = await st(page);
   check(!!s.pc && s.pc.tag === 'A' && s.pc.href === URI('drained') && s.pc.title === 'Low tide' && s.pc.text === 'Music' && s.pc.label === 'Play Low tide in the Spotify app',
     'pc: play set, the Music chip links to spotify:playlist:…, the name in its title: ' + JSON.stringify(s.pc));
-  check(s.pc && s.pc.inTray && s.pc.h >= 40 && s.pc.disc === 'oklch(0.55 0.09 250)' && s.pc.tri === 'rgb(255, 255, 255)' && s.pc.cText >= 4.5 && !s.overflow, 'pc: in the tray, 40 px, the steel disc (the kit) with a white triangle, 4.5:1, nothing sideways: ' + JSON.stringify(s.pc));
+  check(s.pc && s.pc.inTray && s.pc.h >= 40 && s.pc.disc === 'oklch(0.53 0.15 252)' && s.pc.tri === 'rgb(255, 255, 255)' && s.pc.cText >= 4.5 && !s.overflow, 'pc: in the tray, 40 px, the steel disc (the kit) with a white triangle, 4.5:1, nothing sideways: ' + JSON.stringify(s.pc));
   await page.screenshot({ path: file('soundtrack-pc-tray') });
 
   // 4. Click Play: the link is not blocked, and played goes once with from "dial", keepalive, no startedAt.
@@ -301,7 +301,7 @@ const PHONE = { width: 390, height: 844 };
     'offer: set, the line shows with the playlist and Not now: ' + JSON.stringify(s.offer));
   check(s.offer && s.offer.name === 'Music for this? Low tide, plays in the Spotify app' && s.offer.last && s.offer.belowStop && s.offer.notRight === 0 && s.offer.h.every((x) => x >= 44),
     'offer: its name says where it plays; under Stop at the foot of the strip, Not now on the right, 44 px: ' + JSON.stringify(s.offer));
-  check(s.offer && s.offer.cText >= 4.5 && s.offer.cNot >= 4.5 && s.offer.disc === 'oklch(0.55 0.09 250)', 'offer: the words read at 4.5:1 or more, the disc steel (the kit): ' + JSON.stringify(s.offer && { text: s.offer.cText, not: s.offer.cNot }));
+  check(s.offer && s.offer.cText >= 4.5 && s.offer.cNot >= 4.5 && s.offer.disc === 'oklch(0.53 0.15 252)', 'offer: the words read at 4.5:1 or more, the disc steel (the kit): ' + JSON.stringify(s.offer && { text: s.offer.cText, not: s.offer.cNot }));
   check(s.pc && s.pc.href === URI('drained'), 'offer: Play stays under the dial the whole time a level is set');
   await page.screenshot({ path: file('soundtrack-pc') });
   await page.locator('#start').screenshot({ path: file('soundtrack-pc-offer') });
