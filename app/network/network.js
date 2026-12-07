@@ -58,6 +58,8 @@
   const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const DATE = /^\d{4}-\d{2}-\d{2}$/, YM = /^\d{4}-(0[1-9]|1[0-2])$/;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // A kit glyph from the page's sprite (index.html, written from kit-icons/icons.svg), in the text's colour.
+  const ico = (name, size, cls = '') => `<svg class="ki${cls ? ' ' + cls : ''}" width="${size}" height="${size}" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`;
   const str = (s, n) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, n) : '');
   const r1 = (n) => Math.round(n * 10) / 10;
   const day = (s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5;
@@ -418,7 +420,7 @@
         scrollers += `<div class="band" data-band="${zn.band}" role="group" aria-label="${esc(secName(z.s))}" style="left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px"><div class="track" style="width:${r1(tw)}px">${inner}</div></div>`;
       }
     }
-    const svg = `<svg id="lines" class="lines" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"></svg>`;
+    const svg = `<svg id="lines" class="lines" data-art width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"></svg>`;
     if (wide) map.innerHTML = html + svg + heads + `<div class="nodes">${nodes}</div>`;
     else {
       map.innerHTML = html + svg + scrollers + heads;
@@ -496,7 +498,7 @@
       `<div class="c-who"><h2 id="cardH" tabindex="-1">${esc(p.name)}</h2>` +
       (roleOrg(p) ? `<span class="c-role">${esc(roleOrg(p))}</span>` : '') +
       `<span class="c-sec"><i style="background:${S.fill}" aria-hidden="true"></i>${esc(secName(p.sector))}${p.sector === 'sort' ? ', off the map' : ''}</span></div>` +
-      `<button type="button" class="x" id="cardClose" aria-label="Close">×</button></div>`;
+      `<button type="button" class="x" id="cardClose" aria-label="Close">${ico('close', 16)}</button></div>`;
     h += '<div class="c-last"><span class="c-last-k">Last contact</span>' + (p.lastContact
       ? `<span class="c-last-d">${esc(fullDate(p.lastContact))}</span><span class="c-last-r${p.fading ? ' fade' : ''}">${esc(ago(p.lastContact))}</span>`
       : '<span class="c-last-r fade">No contact yet</span>') + '</div>';
@@ -942,11 +944,11 @@
       const who = data.byId.get(l.id);
       if (!who) return '';
       const t = `${KIND_WORDS[l.kind]} ${who.name}`;
-      return `<span class="tag-x">${esc(t)}<button type="button" data-unlink="${i}" aria-label="${esc('Remove ' + t)}">×</button></span>`;
+      return `<span class="tag-x">${esc(t)}<button type="button" data-unlink="${i}" aria-label="${esc('Remove ' + t)}">${ico('close', 14)}</button></span>`;
     }).join('') + `<button type="button" id="pkOpen" class="add-btn" aria-expanded="${!$('picker').hidden}" aria-controls="picker">+ Link a person</button>`;
   }
   function renderTopics() {
-    $('pfTopics').innerHTML = pf.topics.map((t, i) => `<span class="tag-x">${esc(t)}<button type="button" data-untopic="${i}" aria-label="${esc('Remove ' + t)}">×</button></span>`).join('') +
+    $('pfTopics').innerHTML = pf.topics.map((t, i) => `<span class="tag-x">${esc(t)}<button type="button" data-untopic="${i}" aria-label="${esc('Remove ' + t)}">${ico('close', 14)}</button></span>`).join('') +
       (pf.topics.length < 12 ? `<button type="button" id="topicOpen" class="add-btn" aria-expanded="${!$('topicAdd').hidden}" aria-controls="topicAdd">+ Topic</button>` : '');
   }
   function renderPicker() {

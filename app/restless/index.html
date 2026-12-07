@@ -17,6 +17,12 @@
 <link rel="stylesheet" href="restless.css">
 </head>
 <body>
+<!-- The glyphs this page draws: the kit's own (kit-icons/icons.svg), copied in by: npm run icons-check -- --fix -->
+<svg class="kit-sprite" aria-hidden="true" style="display:none">
+  <!-- kit:begin -->
+  <symbol id="i-plus" data-k="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <!-- kit:end -->
+</svg>
 <main id="app" class="page">
   <header class="top">
     <a id="back" class="back" href="../">‹ Morning</a>
@@ -25,7 +31,7 @@
         <h1>Restless list</h1>
         <p id="sub" class="sub">Things to do with spare energy.</p>
       </div>
-      <button type="button" id="addBtn" class="btn btn-go btn-add" aria-expanded="false" aria-controls="addBox"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M7 1.5v11M1.5 7h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Add one</button>
+      <button type="button" id="addBtn" class="btn btn-go btn-add" aria-expanded="false" aria-controls="addBox"><svg class="ki" width="20" height="20" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg>Add one</button>
     </div>
   </header>
   <p id="status" class="status" role="status"></p>

@@ -455,7 +455,7 @@ for (const [name, viewport] of [['week-pc-archive-one', { width: 1440, height: 1
     return {
       shown: vis(card), first: [...document.querySelectorAll('#weekView > .card')].find(vis)?.id || '',
       bg: getComputedStyle(card).backgroundColor,
-      head: t('#orH'), level: document.getElementById('orH').getAttribute('aria-level'), past: t('#orPast'), pastHref: document.getElementById('orPast').getAttribute('href'),
+      head: t('#orH'), level: document.getElementById('orH').getAttribute('aria-level'), past: t('#orPast') + (document.querySelector('#orPast svg.kchev') ? ' ›' : ''), pastHref: document.getElementById('orPast').getAttribute('href'),
       q: t('#orQ'), qSize: getComputedStyle(q).fontSize, qWeight: getComputedStyle(q).fontWeight, qMax: getComputedStyle(q).maxWidth,
       form: vis(document.getElementById('orForm')), label: t('#orForm .or-label'), labelFor: document.querySelector('#orForm .or-label').htmlFor,
       rows: ta.rows, max: ta.maxLength, ph: ta.placeholder, value: ta.value,

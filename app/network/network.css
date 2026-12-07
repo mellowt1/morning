@@ -60,6 +60,8 @@ h1, h2, h3, p { margin: 0; }
 .chip:disabled, .btn:disabled:not(.btn-go), .search:disabled { opacity: .55; cursor: default; }
 .x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer; }
 .x:hover { color: var(--ink); background: var(--hi); }
+/* The kit's glyphs (the sprite in index.html, from kit-icons/icons.svg): its stroke and round ends, in the text's colour. */
+.ki { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .link-btn { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; }
 .link-btn:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .in { width: 100%; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--btn); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-size: 16px; }

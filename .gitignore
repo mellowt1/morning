@@ -7,6 +7,7 @@ secrets.local.txt
 # Dependencies and local output
 node_modules/
 verify-shots/
+test/icons-baseline/_diff/
 
 .DS_Store
 Thumbs.db

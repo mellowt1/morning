@@ -50,6 +50,8 @@
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const DATE = /^\d{4}-\d{2}-\d{2}$/;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // A kit glyph from the page's sprite (index.html, written from kit-icons/icons.svg), in the text's colour.
+  const ico = (name, size, cls = '') => `<svg class="ki${cls ? ' ' + cls : ''}" width="${size}" height="${size}" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`;
   const str = (s, n) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, n) : '');
   const num = (n) => (Number.isFinite(Number(n)) && Number(n) > 0 ? Math.floor(Number(n)) : 0);
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -188,7 +190,7 @@
   let failed = false;       // the last read failed
   let sel = null;           // { kind: 'role' | 'gap', id }: what is open
   let implicit = false;     // the PC opened the first role by itself (not in the address)
-  let stack = [];           // the phone: where ‹ goes when a gap opened a role
+  let stack = [];           // the phone: where Back goes when a gap opened a role
   let opener = null;        // the phone: what gets the focus back when the full screen closes
   let tab = 'roles';        // the phone's tab
   let pastOpen = false, menuOpen = false, rmAsk = false;
@@ -275,7 +277,7 @@
     else {
       h += act.length ? `<ul class="rlist">${act.map(roleRow).join('')}</ul>` : '<p class="none">Nothing active. The roles in Past are below.</p>';
       if (past.length) {
-        h += `<button type="button" id="pastTog" class="grp-tog" aria-expanded="${pastOpen}" aria-controls="pastList">Past · ${past.length}</button>` +
+        h += `<button type="button" id="pastTog" class="grp-tog" aria-expanded="${pastOpen}" aria-controls="pastList">${ico('chev-right', 14, 'grp-chev')}Past · ${past.length}</button>` +
           `<ul id="pastList" class="rlist"${pastOpen ? '' : ' hidden'}>${past.map(roleRow).join('')}</ul>`;
       }
     }
@@ -324,7 +326,7 @@
     const sub = parts.map((p, i) => esc(i ? p : cap(p)));
     if (r.link) sub.push(`<a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">vacancy ›</a>`);
     const reading = r.state === 'reading', past = r.state === 'past';
-    const menu = `<div class="menu-wrap"><button type="button" id="menuBtn" class="x menu-btn" aria-label="More for this role" aria-expanded="${menuOpen}" aria-controls="roleMenu">⋯</button>` +
+    const menu = `<div class="menu-wrap"><button type="button" id="menuBtn" class="x menu-btn" aria-label="More for this role" aria-expanded="${menuOpen}" aria-controls="roleMenu">${ico('more', 24)}</button>` +
       `<div id="roleMenu" class="menu"${menuOpen ? '' : ' hidden'}><button type="button" data-act="recheck"${reading ? ' disabled' : ''}>Check again</button>` +
       `<button type="button" data-act="${past ? 'active' : 'past'}">${past ? 'Back to active' : 'Move to past'}</button>` +
       '<button type="button" class="m-red" data-act="remove">Remove</button></div></div>';
@@ -371,7 +373,7 @@
   function stepHTML(s) {
     return `<li class="step"><span class="step-t">${esc(s.text)}${s.source === 'claude' ? ' <span class="step-src">· from Claude</span>' : ''}</span>` +
       (s.taskId ? `<a class="step-task" href="${esc(TODO)}" data-task-of="${esc(s.id)}">Task in To-do</a>` : `<button type="button" class="btn btn-s" data-step-task="${esc(s.id)}">Make a task</button>`) +
-      `<button type="button" class="x" data-step-del="${esc(s.id)}" aria-label="${esc('Remove the step ' + s.text)}">×</button></li>`;
+      `<button type="button" class="x" data-step-del="${esc(s.id)}" aria-label="${esc('Remove the step ' + s.text)}">${ico('close', 14)}</button></li>`;
   }
   function gapHTML(g) {
     const closed = g.state === 'closed';
@@ -424,7 +426,7 @@
     const prev = stack[stack.length - 1];
     let words = sel.kind === 'gap' ? 'Gaps' : 'Roles';
     if (prev) words = prev.kind === 'gap' ? data.gapByKey.get(prev.id).label : data.roleById.get(prev.id).title;
-    return `<button type="button" class="d-back" data-act="back"><span aria-hidden="true">‹&nbsp;</span>${esc(words)}</button>`;
+    return `<button type="button" class="d-back" data-act="back">${ico('chev-left', 14, 'd-chev')}${esc(words)}</button>`;
   }
   function renderDetail() {
     const box = $('detail');

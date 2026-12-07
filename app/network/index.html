@@ -17,6 +17,12 @@
 <link rel="stylesheet" href="network.css">
 </head>
 <body>
+<!-- The glyphs this page draws: the kit's own (kit-icons/icons.svg), copied in by: npm run icons-check -- --fix -->
+<svg class="kit-sprite" aria-hidden="true" style="display:none">
+  <!-- kit:begin -->
+  <symbol id="i-close" data-k="close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <!-- kit:end -->
+</svg>
 <main id="app" class="page">
   <header class="top">
     <a id="back" class="back" href="../">‹ Morning</a>
@@ -64,7 +70,7 @@
   <section id="side" class="side" aria-labelledby="sideH" hidden>
     <div class="side-head">
       <h2 id="sideH" tabindex="-1"></h2>
-      <button type="button" id="sideClose" class="x" aria-label="Close" hidden>×</button>
+      <button type="button" id="sideClose" class="x" aria-label="Close" hidden><svg class="ki" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
     </div>
     <p id="sideSub" class="side-sub"></p>
     <div id="sideBody"></div>
@@ -84,7 +90,7 @@
   <form id="reachForm" class="sheet" novalidate>
     <div class="dlg-head">
       <h2 id="reachH">Reach out</h2>
-      <button type="button" class="x" data-close aria-label="Close">×</button>
+      <button type="button" class="x" data-close aria-label="Close"><svg class="ki" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
     </div>
     <div class="task-prev">
       <span class="task-k">The task in To-do</span>
@@ -115,7 +121,7 @@
   <form id="sentForm" class="sheet" novalidate>
     <div class="dlg-head">
       <h2 id="sentH">Sent a message</h2>
-      <button type="button" class="x" data-close aria-label="Close">×</button>
+      <button type="button" class="x" data-close aria-label="Close"><svg class="ki" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
     </div>
     <p id="sentIntro" class="hint hint-top"></p>
     <div class="fld">
@@ -234,7 +240,7 @@
   <div class="imp">
     <div class="dlg-head">
       <h2 id="impH">Import your LinkedIn connections</h2>
-      <button type="button" class="x" data-close aria-label="Close">×</button>
+      <button type="button" class="x" data-close aria-label="Close"><svg class="ki" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
     </div>
     <p class="hint hint-top">You download the file yourself: LinkedIn › Settings › Data privacy › Get a copy of your data › Connections. Nothing here talks to LinkedIn. Your browser reads the file and sends it to your hub, which keeps names, companies, positions, profile links and the day you connected. Email addresses are never kept.</p>
     <div id="drop" class="drop">

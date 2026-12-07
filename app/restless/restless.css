@@ -47,6 +47,9 @@ h1 { margin: 4px 0 0; font-family: 'Barlow Condensed', 'Barlow', sans-serif; fon
 .btn-quiet { border: 0; background: none; color: var(--paper-2); }
 .btn-del { margin-left: auto; border: 0; background: none; color: var(--red-ink); }
 .btn-add { padding: 0 18px; }
+/* The kit's glyphs (the sprite in index.html, from kit-icons/icons.svg): its stroke and round ends, in the text's colour. */
+.ki { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.btn-add .ki { margin: -3px; } /* the kit's plus at 20, in the old 14 px plus's room */
 
 .sheet { background: var(--paper); color: var(--paper-ink); border-radius: 3px; box-shadow: 0 1px 0 rgba(30, 40, 55, .14), 0 6px 18px rgba(30, 40, 55, .10); }
 .groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }

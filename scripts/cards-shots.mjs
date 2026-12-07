@@ -1419,7 +1419,7 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
       q: t('#olQ'), cut: q.scrollWidth > q.clientWidth, qH: Math.round(r(q).height), ellipsis: getComputedStyle(q).textOverflow,
       answer: vis(document.getElementById('olOpen')) ? document.getElementById('olOpen').textContent.trim() : '',
       expanded: document.getElementById('olOpen').getAttribute('aria-expanded'),
-      past: t('#olPast'), pastHref: document.getElementById('olPast').getAttribute('href'),
+      past: t('#olPast') + (document.querySelector('#olPast svg.kchev') ? ' ›' : ''), pastHref: document.getElementById('olPast').getAttribute('href'),
       open: vis(document.getElementById('olForm')), label: t('#olForm .or-label'), rows: ta.rows, max: ta.maxLength, ph: ta.placeholder, value: ta.value,
       btns: [...document.querySelectorAll('#olForm button')].filter(vis).map((b) => b.textContent.trim()),
       err: t('#olErr'), done: t('#olDone'), doneHref: document.querySelector('#olDone a') ? document.querySelector('#olDone a').getAttribute('href') : '',

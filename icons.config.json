@@ -1,0 +1,16 @@
+{
+  "source": "../kit-icons/icons.svg",
+  "blocks": [
+    { "file": "app/app.js", "format": "js", "names": ["fork", "bins", "cleaning", "birthday", "hourglass", "redo", "star", "chev-right", "close", "check", "plus", "play", "battery"] },
+    { "file": "app/network/index.html", "format": "sprite", "ids": { "i-close": "close" } },
+    { "file": "app/skills/index.html", "format": "sprite", "ids": { "i-close": "close", "i-more": "more", "i-chev-left": "chev-left", "i-chev-right": "chev-right" } },
+    { "file": "app/constellation/index.html", "format": "sprite", "ids": { "i-pause": "pause", "i-play": "play", "i-chev-left": "chev-left", "i-chev-right": "chev-right", "i-close": "close" } },
+    { "file": "app/restless/index.html", "format": "sprite", "ids": { "i-plus": "plus" } }
+  ],
+  "scan": [
+    "app/index.html", "app/app.js", "app/arsenal.js", "app/sun.js",
+    "app/network/index.html", "app/skills/index.html", "app/skills/skills.js",
+    "app/constellation/index.html", "app/restless/index.html", "app/restless/restless.js",
+    "app/oracle/index.html", "app/oracle/oracle.js", "app/hiscores/index.html", "app/hiscores/hiscores.js"
+  ]
+}

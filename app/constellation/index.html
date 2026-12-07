@@ -17,7 +17,17 @@
 <link rel="stylesheet" href="constellation.css">
 </head>
 <body>
-<svg id="field" class="field" aria-hidden="true" focusable="false"></svg>
+<!-- The glyphs this page draws: the kit's own (kit-icons/icons.svg), copied in by: npm run icons-check -- --fix -->
+<svg class="kit-sprite" aria-hidden="true" style="display:none">
+  <!-- kit:begin -->
+  <symbol id="i-pause" data-k="pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.25" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1.25" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-play" data-k="play" viewBox="0 0 24 24"><path d="M8.5 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+  <symbol id="i-chev-left" data-k="chev-left" viewBox="0 0 24 24"><path d="M15 5.5L8.5 12l6.5 6.5"/></symbol>
+  <symbol id="i-chev-right" data-k="chev-right" viewBox="0 0 24 24"><path d="M9 5.5L15.5 12l-6.5 6.5"/></symbol>
+  <symbol id="i-close" data-k="close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <!-- kit:end -->
+</svg>
+<svg id="field" class="field" data-art aria-hidden="true" focusable="false"></svg>
 <main id="app" class="page">
   <header class="top">
     <a id="back" class="back" href="../">‹ Morning</a>
@@ -36,7 +46,7 @@
     <div id="skyarea" class="skyarea">
       <div id="sky" class="sky">
         <div id="stars" class="stars"></div>
-        <svg id="chart" class="chart" role="group" aria-label="Lines between the apps"></svg>
+        <svg id="chart" class="chart" data-art role="group" aria-label="Lines between the apps"></svg>
         <div id="fx" class="fx" aria-hidden="true"></div>
       </div>
       <div id="away" class="away" hidden>
@@ -48,8 +58,8 @@
       <p id="legend" class="legend">Brighter: more events this week · Dim: quiet past its limit · A line: two apps that told each other something</p>
       <section id="replay" class="bar replay" aria-label="Replay" hidden>
         <button type="button" id="play" class="play" aria-label="Pause">
-          <svg class="i-pause" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true" focusable="false"><rect x="1" y="1" width="4" height="14" rx="1"></rect><rect x="9" y="1" width="4" height="14" rx="1"></rect></svg>
-          <svg class="i-play" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true" focusable="false"><path d="M2 1.6v12.8c0 .8.9 1.3 1.6.8l9.4-6.4c.6-.4.6-1.2 0-1.6L3.6.8C2.9.3 2 .8 2 1.6z"></path></svg>
+          <svg class="ki i-pause" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-pause"/></svg>
+          <svg class="ki i-play" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-play"/></svg>
         </button>
         <div class="track">
           <label for="scrub" class="sr">Time in the replay</label>
@@ -61,19 +71,19 @@
       <section id="stepper" class="bar stepper" aria-labelledby="stepK" hidden>
         <span id="stepK" class="step-k"></span>
         <div class="step-row">
-          <button type="button" id="prev" class="step-btn" aria-label="Previous">‹</button>
+          <button type="button" id="prev" class="step-btn" aria-label="Previous"><svg class="ki" width="14" height="14" aria-hidden="true" focusable="false"><use href="#i-chev-left"/></svg></button>
           <div class="step-body" aria-live="polite">
             <span id="stepLabel" class="step-l"></span>
             <span id="stepWho" class="step-w"></span>
           </div>
-          <button type="button" id="next" class="step-btn" aria-label="Next">›</button>
+          <button type="button" id="next" class="step-btn" aria-label="Next"><svg class="ki" width="14" height="14" aria-hidden="true" focusable="false"><use href="#i-chev-right"/></svg></button>
         </div>
       </section>
     </div>
     <section id="panel" class="panel" aria-labelledby="panelH" hidden>
       <div class="pn-head">
         <h2 id="panelH" tabindex="-1"></h2>
-        <button type="button" id="close" class="close" aria-label="Close">×</button>
+        <button type="button" id="close" class="close" aria-label="Close"><svg class="ki" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
       </div>
       <div id="panelBody"></div>
     </section>

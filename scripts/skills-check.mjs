@@ -324,7 +324,7 @@ const snap = (page) => page.evaluate(() => {
     gh: [...document.querySelectorAll('#gapsBody .gh')].map(t), gapsNone: document.querySelector('#gapsBody .none') ? document.querySelector('#gapsBody .none').innerText.replace(/\s+/g, ' ').trim() : '', gapsSub: vis($('gapsSub')) ? t('#gapsSub') : '',
     d: vis(d) ? {
       ...box(d), full: d.classList.contains('is-full'), h2: t('#detailH'), sub: t(d.querySelector('.d-sub')), links: [...d.querySelectorAll('.d-sub a')].map((x) => [t(x), x.getAttribute('href'), x.target]),
-      fit: t(d.querySelector('.d-head .fit-t')), back: vis(d.querySelector('.d-back')) ? t(d.querySelector('.d-back')) : '',
+      fit: t(d.querySelector('.d-head .fit-t')), back: vis(d.querySelector('.d-back')) ? (d.querySelector('.d-back use[href="#i-chev-left"]') ? '‹ ' : '') + t(d.querySelector('.d-back')) : '', // ‹: the kit's chev-left
       kinds: [...d.querySelectorAll('.kind-h')].map(t),
       reqs: [...d.querySelectorAll('.rq')].map((li) => ({ label: t(li.querySelector('.rq-l')).replace(/ · nice to have$/, ''), nice: !!li.querySelector('.nice'), chip: chip(li.querySelector('.st')), ev: t(li.querySelector('.rq-e')) })),
       boxes: [...d.querySelectorAll('.box')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()), err: t(d.querySelector('.err')), sideNote: t(d.querySelector('.side-note span')), empty: t(d.querySelector('.d-empty p')),

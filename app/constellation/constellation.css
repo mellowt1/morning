@@ -81,8 +81,10 @@ h1 { grid-area: title; margin: 0; font-size: 24px; font-weight: 600; line-height
 .replay { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "k k" "play track"; align-items: center; column-gap: 14px; row-gap: 6px; }
 .bar-k { grid-area: k; font-size: 13px; font-weight: 600; color: var(--muted-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .play { grid-area: play; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: var(--star); color: var(--ground); cursor: pointer; }
-.play svg { fill: currentColor; }
-.play .i-play { margin-left: 2px; }
+/* The kit's glyphs (the sprite in index.html, from kit-icons/icons.svg): its stroke and round ends, in the text's colour.
+   Its play sits on its own optical centre, so it needs no nudge to the right. */
+.ki { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.step-btn, .close { display: grid; place-items: center; }
 .play:not(.is-playing) .i-pause, .play.is-playing .i-play { display: none; }
 .track { grid-area: track; position: relative; min-width: 0; padding-bottom: 6px; }
 .scrub { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: transparent; cursor: pointer; --p: 0%; }

@@ -220,7 +220,8 @@ a:hover { opacity: .8; }
 .retry { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0 14px; font-size: 15px; color: var(--muted); }
 .retry .pbtn { flex: none; }
 .task-done { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
-.tick { width: 14px; height: 14px; flex-shrink: 0; border-radius: 50%; background: var(--done) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M4 7.2l2 2 4-4.4' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.tick { display: grid; place-items: center; width: 14px; height: 14px; flex-shrink: 0; border-radius: 50%; background: var(--done); color: #fff; } /* the kit's check, white */
+.tick svg { display: block; }
 /* Read for you: one line per letter. */
 .read-rows { padding: 4px 0 10px; }
 .read-row { display: flex; align-items: center; gap: 10px; padding: 11px 12px; font-size: 14px; }
@@ -439,7 +440,8 @@ details.fold[open] > summary .tag::after { content: ''; }
 .wk-list { display: flex; flex-direction: column; padding-bottom: 6px; }
 .wk-list .row { padding: 9px 0; }
 .wk-list .row + .row { border-top: 1px solid var(--rule); }
-.done-row > :first-child::before { content: "\2713"; margin-right: 8px; font-weight: 700; color: var(--done-text); }
+/* The kit's check, where the text tick was: its ink starts at the row's edge, the words where they were. */
+.done-tick { display: inline-block; vertical-align: -1px; margin: -4px 2px -4px -3px; color: var(--done-text); }
 .wk-more { align-self: flex-start; min-height: 40px; margin: -4px 0 8px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .week-view .park { grid-template-areas: "from age" "what what" "btns btns"; }
 .week-view .park-btns { flex-wrap: wrap; margin-top: 10px; }
@@ -926,7 +928,7 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
  * "Music for this? <name>" and a quiet Not now on the right. Nothing moves. */
 .play { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; margin-top: 6px; padding: 2px 4px 2px 0; border-radius: var(--r-1); color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .play-disc { display: flex; flex: none; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-fill); color: var(--on-accent); }
-.play-disc svg { display: block; margin-left: 1px; } /* a triangle looks centred a hair right of centre */
+.play-disc svg { display: block; } /* the kit's play sits on its own optical centre */
 .play-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
 .play-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 600; }
 .play-sub { font-size: 13px; font-weight: 500; color: var(--muted); }
@@ -1072,6 +1074,11 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
 .card-oracle .num { padding-bottom: 0; color: var(--paper-2); }
 .or-past, .ol-past { display: inline-flex; align-items: center; gap: .3em; min-height: 44px; margin: -12px 0; font-family: var(--sans); font-size: 15px; font-weight: 600; color: var(--paper-2); text-decoration: none; white-space: nowrap; }
 .or-past:hover, .ol-past:hover { color: var(--paper-ink); text-decoration: underline; text-underline-offset: 3px; opacity: 1; }
+/* Past weeks takes a 44 px tall tap wherever it is drawn shorter (34 px for a mouse): an unseen ::after. */
+.or-past { position: relative; }
+.or-past::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; margin-top: -22px; }
+/* The kit's chevron after a link's words (Past weeks, The list): the same small gap the › had. */
+.kchev { flex: none; margin: 0 -4px; }
 .or-q { max-width: 900px; margin: 10px 0 0; font-size: 24px; font-weight: 500; line-height: 1.28; text-wrap: pretty; overflow-wrap: anywhere; }
 .or-said { max-width: 900px; margin: 14px 0 0; font-size: 17px; line-height: 1.45; overflow-wrap: anywhere; }
 .or-said:focus { outline: none; } /* focused by the page after a save, so a screen reader reads it */
@@ -1114,6 +1121,8 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
 }
 @media (min-width: 720px) and (pointer: fine) {
   .or-past, .ol-past, .ol-done a, .feed-sky, .wait-net { min-height: 34px; margin: -6px 0; }
+  .ol-past { position: relative; }
+  .ol-past::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; margin-top: -22px; } /* 44 px to tap, as Past weeks above */
   .or-text-btn { min-height: 34px; margin: -8px 0 -8px 2px; }
 }
 
@@ -1148,6 +1157,7 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
 .rest-fit { flex: 1 1 200px; min-width: 0; font-size: 14px; color: var(--muted); }
 .rest-fit:empty { display: none; }
 .rest-add { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: auto; padding: 0 4px; border: 0; background: none; color: var(--accent-fill-press); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rest-add .kplus { flex: none; margin: -3px; } /* the kit's plus at 20, in the old 14 px plus's room */
 .rest-form { margin: 0; }
 .card-rest .rest-form .wf-row { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
 .card-rest .rest-form .wf-err, .card-rest .rest-form .wf-acts { margin-left: 0; }
@@ -1227,6 +1237,7 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
   column-gap: 8px; row-gap: 3px; padding: 12px 14px; background: var(--card); color: var(--ink); border: 0; border-radius: var(--r-2); box-shadow: none; --tint: #EEF0F3; --tint-ink: var(--muted); }
 .facts .tile-ico { grid-area: ico; display: grid; place-items: center; width: 20px; height: 20px; border-radius: var(--r-1); background: var(--tint); color: var(--tint-ink); }
 .facts .tile-ico svg { width: 14px; height: 14px; }
+.facts .tile-dot::after { content: ''; width: 4.5px; height: 4.5px; border: 1px solid currentColor; border-radius: 50%; box-sizing: border-box; } /* a kind with no glyph of its own */
 .facts .tile-ico img { width: 20px; height: 20px; border-radius: 5px; }
 .facts .tile-label { grid-area: label; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }
 .facts .tile-value { grid-area: value; font-size: 17px; font-weight: 600; line-height: 1.25; -webkit-line-clamp: 2; }
@@ -1555,7 +1566,7 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
 /* Today's events line up with the tasks: the dot centred in the bullet's 20 px. */
 #todayList .row.evt { grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 12px; }
 #todayList .row.evt .dotc { width: 20px; }
-#todayList .task-done .tick { display: block; width: 16px; height: 16px; margin: 0 2px; border-radius: var(--box-r); background-size: 16px; }
+#todayList .task-done .tick { display: grid; width: 16px; height: 16px; margin: 0 2px; border-radius: var(--box-r); }
 /* The holder ticks left on the other rows (letters, waiting on) are slimmer. */
 .row.task::before, .read-row::before { width: 3px; height: 16px; margin-top: -8px; border-radius: 2px; }
 .ww::before { width: 3px; border-radius: 2px; }

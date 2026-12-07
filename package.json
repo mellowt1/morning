@@ -19,7 +19,9 @@
     "skills-check": "node scripts/skills-check.mjs",
     "soundtrack-check": "node scripts/soundtrack-check.mjs",
     "restless-check": "node scripts/restless-check.mjs",
-    "sw-check": "node scripts/sw-check.mjs"
+    "sw-check": "node scripts/sw-check.mjs",
+    "icons-check": "node scripts/icons-check.mjs",
+    "icons-baseline": "node scripts/icons-baseline.mjs"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",

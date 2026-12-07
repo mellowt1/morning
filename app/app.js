@@ -51,6 +51,32 @@
   const off = (name) => OFF.has(name);
   document.documentElement.dataset.off = [...OFF].join(' ');
 
+  /* ---------- The icons (Kit v2): one source, kit-icons/icons.svg ----------
+   * The lines in KIT are written by `npm run icons-check -- --fix` from the kit's own file and checked
+   * against it by `npm run icons-check`: never edit them by hand, and draw no glyph of our own.
+   * kit(name, size) is one of them at the kit's stroke, 1.75 on its 24 grid, in the text's colour. */
+  const KIT = {
+    // kit:begin generated from kit-icons/icons.svg
+      'fork': '<path d="M5.35 5.4v4.275a2.375 2.375 0 0 0 4.75 0V5.4M7.725 12.05v9.025M7.725 5.4v3.8M17.7 5.4c-2.375 1.425-3.325 4.275-3.325 8.55H17.7M17.7 5.4v15.675"/>',
+      'bins': '<path d="M4.5 6h15M10 6V3.5h4V6M6.5 6l1 10.5h9l1-10.5"/><circle cx="9" cy="19" r="1.3"/><circle cx="15" cy="19" r="1.3"/>',
+      'cleaning': '<path d="M13.425 2.95l-2.375 8.55M6.775 11.5h9.5l1.425 8.075H5.35zM9.625 15.3v4.275M13.425 15.3v4.275M18.175 3.425l.475 1.425 1.425 .475-1.425 .475-.475 1.425-.475-1.425-1.425-.475 1.425-.475zM5.825 4.85l.38 1.045 1.045 .38-1.045 .38-.38 1.045-.38-1.045-1.045-.38 1.045-.38z"/>',
+      'birthday': '<path d="M4.5 18h15v-6h-15zM7 12v-3M12 12v-3M17 12v-3M7 6.3c.8-.7 .8-1.6 0-2.4-.8 .8-.8 1.7 0 2.4zM12 6.3c.8-.7 .8-1.6 0-2.4-.8 .8-.8 1.7 0 2.4zM17 6.3c.8-.7 .8-1.6 0-2.4-.8 .8-.8 1.7 0 2.4z"/>',
+      'hourglass': '<path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 4.5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 4.5-8 8.5s8 3.5 8 8.5"/>',
+      'redo': '<path d="M5 12.5a7.5 7.5 0 1 0 2.6-5.7M5 4.5v4h4"/>',
+      'star': '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.9l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8z"/>',
+      'chev-right': '<path d="M9 5.5L15.5 12l-6.5 6.5"/>',
+      'close': '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+      'check': '<path d="M5 11.5l4.5 4.5L19 6.5"/>',
+      'plus': '<path d="M12 5v14M5 12h14"/>',
+      'play': '<path d="M8.5 5.5v13l10.5-6.5z" fill="currentColor"/>',
+      'battery': '<rect x="2.5" y="7.5" width="16.5" height="9" rx="2.5"/><path d="M21.5 10.5v3"/>',
+    // kit:end
+  };
+  const SVG_KIT = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"';
+  const kit = (name, size, cls = '') => `<svg${cls ? ` class="${cls}"` : ''} width="${size}" height="${size}" ${SVG_KIT}>${KIT[name]}</svg>`;
+  // A glyph in index.html is a placeholder, <i data-kit="name" data-size="14">, drawn from KIT here.
+  for (const el of document.querySelectorAll('i[data-kit]')) el.outerHTML = kit(el.dataset.kit, +el.dataset.size || 24, el.className);
+
   /* ---------- Storage (every access guarded; private mode can throw) ---------- */
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
@@ -309,9 +335,9 @@
    * lives in memory and starts over when the level changes, from any app. The level is read on
    * return to the page and every minute while it shows; the last answer is kept on this device. */
   const EKEY = 'morning.energy.' + code;
-  const LEVELS = [['wired', 'Wired', 12], ['normal', 'Normal', 7], ['drained', 'Drained', 2.5]];
+  const LEVELS = [['wired', 'Wired', 12.5], ['normal', 'Normal', 7.25], ['drained', 'Drained', 2.5]];
   const LEVEL_NAME = { wired: 'Wired', normal: 'Normal', drained: 'Drained' };
-  const LEVEL_FILL = { wired: 12, normal: 7, drained: 2.5 };
+  const LEVEL_FILL = { wired: 12.5, normal: 7.25, drained: 2.5 };
   const ENERGY_EVERY = 60 * 1000;
   let energy = store.get(EKEY); // { at, data: { level, setAt, until, source, pick } }
   let eSkip = []; // task ids turned down for eSkipLevel
@@ -321,11 +347,10 @@
   let answers = 0; // the hub's energy and dread answers this visit, counted, so the soundtrack knows which came last
   let eAnswer = 0;
 
-  /* A battery: its fill says the level (a full one for Wired, a sliver for Drained). */
-  const battery = (fill) => `<svg class="batt" width="18" height="11" viewBox="0 0 20 12" aria-hidden="true" focusable="false">` +
-    `<rect x=".75" y=".75" width="16" height="10.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/>` +
-    `<rect x="17.5" y="3.75" width="1.75" height="4.5" rx=".8" fill="currentColor"/>` +
-    (fill ? `<rect x="2.75" y="2.75" width="${fill}" height="6.5" rx="1.2" fill="currentColor"/>` : '') + '</svg>';
+  /* A battery: the kit's outline (its 24 grid cut to the band the battery fills), and the level inside it
+   * as a data mark: a full bar for Wired, a sliver for Drained. */
+  const battery = (fill) => `<svg class="batt" width="20" height="10" ${SVG_KIT.replace('0 0 24 24', '0 6 24 12')}>${KIT.battery}` +
+    (fill ? `<g data-art><rect x="4.5" y="9.5" width="${fill}" height="5" rx="1" fill="currentColor" stroke="none"/></g>` : '') + '</svg>';
 
   /* The level now, or null once its time is up (the hub holds a level for a few hours). */
   function energyLevel(now = Date.now()) {
@@ -593,12 +618,12 @@
     return p ? Object.assign({}, p, { startedAt: run.startedAt }) : null;
   }
 
-  /* The green disc with a white triangle. */
-  const disc = (size) => `<span class="play-disc" aria-hidden="true"><svg width="${size}" height="${size}" viewBox="0 0 14 14" focusable="false"><path d="M4 2.2v9.6l8-4.8z" fill="currentColor"/></svg></span>`;
+  /* The green disc with the kit's play in it, white (a size above the old triangle's, so it stands as tall). */
+  const disc = (size) => `<span class="play-disc" aria-hidden="true">${kit('play', size)}</span>`;
   const playHTML = (p) => (p ? `<a class="play" href="${esc(p.uri)}" data-play="dial" data-level="${p.level}" title="${esc(p.title)}" aria-label="Play ${esc(p.title)} in the Spotify app">` +
-    `${disc(11)}<span class="play-text"><span class="play-title">${esc(p.title)}</span><span class="play-sub">Spotify app</span></span></a>` : '');
+    `${disc(12)}<span class="play-text"><span class="play-title">${esc(p.title)}</span><span class="play-sub">Spotify app</span></span></a>` : '');
   const offerHTML = (o) => `<a class="music-go" href="${esc(o.uri)}" data-play="offer" data-level="${o.level}" data-started="${esc(o.startedAt)}">` +
-    `${disc(12)}<span class="music-text">Music for this? <b>${esc(o.title)}</b><span class="sr">, plays in the Spotify app</span></span></a>` +
+    `${disc(13)}<span class="music-text">Music for this? <b>${esc(o.title)}</b><span class="sr">, plays in the Spotify app</span></span></a>` +
     `<button type="button" class="dread-quiet music-not" data-music="notnow" data-started="${esc(o.startedAt)}">Not now</button>`;
 
   /* One small POST to the hub that never holds the link up, and whose answer nobody waits for.
@@ -1610,18 +1635,18 @@
    * the whole text is on hover when a line is cut. */
   const plain = (html) => String(html).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
   // Each kind of fact has its own icon and colour on the PC (data-k); the phone keeps the plain tiles.
-  const svg = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
+  // The glyphs are the kit's (KIT, at the top); a kind without one gets a small ring drawn in CSS.
   const FACT_ICON = {
     dinner: '<img src="icons/apps/kitchen.png" alt="" width="22" height="22">',
     dough: '<img src="icons/apps/kitchen.png" alt="" width="22" height="22">',
     'plan-week': '<img src="icons/apps/kitchen.png" alt="" width="22" height="22">',
-    'eating-out': svg('<path d="M7 3v7.5A2 2 0 0 0 9 12.5V21M5 3v5M9 3v5M17.5 3c-2 1.5-3 4-3 7.5h3V21"/>'),
-    bins: svg('<path d="M4.5 7h15M10 7V4.5h4V7M6.5 7l1 10.5h9l1-10.5"/><circle cx="9" cy="20" r="1.3"/><circle cx="15" cy="20" r="1.3"/>'),
-    cleaning: svg('<path d="M14.5 3.5l-3.8 7.5M6.5 13h10.5l1 7.5H5.5zM9.5 16.5v4M13.5 16.5v4M18.5 3.5l.5 1.5 1.5.5-1.5.5-.5 1.5-.5-1.5-1.5-.5 1.5-.5z"/>'),
-    birthday: svg('<path d="M4.5 20.5h15V13h-15zM4.5 16.5c2.5 1 5 1 7.5 0s5-1 7.5 0M12 13V9.5M12 7c.9-.8.9-1.8 0-2.7-.9.9-.9 1.9 0 2.7z"/>'),
-    countdown: svg('<path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 4.5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 4.5-8 8.5s8 3.5 8 8.5"/>'),
-    'chases-due': svg('<path d="M4.5 12a7.5 7.5 0 1 0 2.6-5.7M4.5 4v4h4"/>'),
-    yesterday: svg('<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.9l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8z"/>'),
+    'eating-out': kit('fork', 20),
+    bins: kit('bins', 20),
+    cleaning: kit('cleaning', 20),
+    birthday: kit('birthday', 20),
+    countdown: kit('hourglass', 20),
+    'chases-due': kit('redo', 20),
+    yesterday: kit('star', 20),
   };
   const factKey = (label) => String(label).toLowerCase().trim().replace(/\s+/g, '-');
   // With an href the whole card is a link (a small chevron in its label row says so); k names the kind
@@ -1629,8 +1654,8 @@
   const tile = (label, value, sub = '', title = '', { k = factKey(label), href = '' } = {}) => {
     const tag = href ? 'a' : 'div';
     return `<${tag} class="tile" data-k="${esc(k)}"${href ? ` href="${esc(href)}" rel="noreferrer"` : ''} title="${esc(title || [plain(value), plain(sub)].filter(Boolean).join(' · '))}">` +
-      `<span class="tile-ico" aria-hidden="true">${FACT_ICON[k] || svg('<circle cx="12" cy="12" r="3"/>')}</span><span class="tile-label">${esc(label)}</span>` +
-      (href ? `<span class="tile-go" aria-hidden="true">${svg('<path d="M9 6l6 6-6 6"/>')}</span>` : '') +
+      `<span class="tile-ico${FACT_ICON[k] ? '' : ' tile-dot'}" aria-hidden="true">${FACT_ICON[k] || ''}</span><span class="tile-label">${esc(label)}</span>` +
+      (href ? `<span class="tile-go" aria-hidden="true">${kit('chev-right', 20)}</span>` : '') +
       `<span class="tile-value">${value}</span>${sub ? `<span class="tile-sub">${sub}</span>` : ''}</${tag}>`;
   };
 
@@ -1834,7 +1859,7 @@
       // What was ticked off today stays in sight, struck through, so the card moves through the day.
       // Phone only: on the PC the count beside the heading says it.
       const won = !wide && t.doneToday && Array.isArray(t.doneToday.items) ? t.doneToday.items.slice(0, 3) : [];
-      if (won.length) html += `<ul class="rows rows-done">${won.map((x) => `<li class="row task task-done"><span class="tick" aria-hidden="true"></span><span>${esc(taskName(x).name)}</span></li>`).join('')}</ul>`;
+      if (won.length) html += `<ul class="rows rows-done">${won.map((x) => `<li class="row task task-done"><span class="tick" aria-hidden="true">${kit('check', 14)}</span><span>${esc(taskName(x).name)}</span></li>`).join('')}</ul>`;
       // The ledger's way in when Time to decide is not showing (the card has its own).
       const n = archivedCount();
       if (n && $('decide').hidden) html += `<button type="button" class="more-link arch-more" data-ledger>Archived (${n})</button>`;
@@ -2440,7 +2465,7 @@
     let lastSection = '';
     for (const x of shownDone) {
       if (x.section !== lastSection) { html += `<div class="sub-head">${esc(SECTION_NAME[x.section] || x.section)}</div>`; lastSection = x.section; }
-      html += `<div class="row done-row"><span>${esc(x.text)}</span><span class="side">${esc(x.day)}</span></div>`;
+      html += `<div class="row done-row"><span>${kit('check', 20, 'done-tick')}${esc(x.text)}</span><span class="side">${esc(x.day)}</span></div>`;
     }
     $('wkDoneNote').textContent = w.done.count ? plural(w.done.count, 'thing', 'things') : '';
     setHTML($('wkDone'), done.length ? `<div class="wk-list">${html}</div>${moreBtn('done', done.length)}` : emptyRow('Nothing ticked off this week. Next week is a fresh one.'));
@@ -3357,7 +3382,7 @@
     if (shown('decide')) panel('decide', 'Time to decide', ' on');
     if (shown('restless')) panel('restless', 'Restless?', ' on');
     const pl = playNow();
-    if (pl) chips.push(`<a class="tchip" href="${esc(pl.uri)}" data-play="dial" data-level="${pl.level}" title="${esc(pl.title)}" aria-label="Play ${esc(pl.title)} in the Spotify app">${disc(11)}Music</a>`);
+    if (pl) chips.push(`<a class="tchip" href="${esc(pl.uri)}" data-play="dial" data-level="${pl.level}" title="${esc(pl.title)}" aria-label="Play ${esc(pl.title)} in the Spotify app">${disc(12)}Music</a>`);
     if (shown('projects')) {
       const p = data.projects;
       const turn = ok(p) && Array.isArray(p.projects) ? p.projects.filter((x) => x.status === 'waiting' && !offMorning(x.name)) : [];
@@ -3394,7 +3419,7 @@
    * in over 450 ms and leave in 200 ms (a fade only under reduced motion). While one leaves it keeps
    * data-closing, so it stays drawn for its exit; it takes no clicks then. */
   const PANELS = ['decide', 'restless', 'projects', 'waiting', 'intake', 'spend', 'feed', 'parked', 'arsenal'];
-  const X_ICON = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M2.5 2.5l9 9M11.5 2.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  const X_ICON = kit('close', 20); // the kit's close, drawn as wide as the old 14 px cross
   for (const id of PANELS) {
     const card = $(id);
     if (!card) continue;
