@@ -84,6 +84,79 @@
     return;
   }
   $('app').hidden = false;
+  const hubCode = code; // Views (below) has a code() of its own
+
+  /* Views: which screens and sheets get opened, counted on this phone per day and sent to paul-hub
+   * in one small beacon when the app is hidden (POST /api/views/:code, text/plain, no preflight).
+   * Names only, never content. Nothing is sent without a code, so other people's phones send nothing.
+   * Counts wait in localStorage until a beacon is queued; at most 60 names a day, 8 days kept.
+   *
+   *   Views.view('sheet:edit')   count one opening
+   *   Views.flush()              send what is waiting now (called on hide)
+   *
+   * ADAPT per app: APP, the storage KEY's prefix, hub() (the hub base URL the app already uses),
+   * code() (the code the app already has, or '' when it has none), who() ('' except Kitchen). */
+  const Views = (() => {
+    const APP = 'morning';                     // todo | morning | lift | kitchen | feeling | door
+    const KEY = APP + '.views';                // apps on one origin share localStorage: keep the app in the key
+    const hub = () => API;
+    const code = () => hubCode;                // the app's own code; '' = send nothing
+    const who = () => '';
+    const MAX_NAMES = 60, KEEP_DAYS = 8;
+    const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
+    const save = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
+    function view(name) {
+      if (!/^[a-z0-9][a-z0-9:._-]{0,39}$/.test(name)) return;
+      const all = load(), d = today(), day = all[d] || (all[d] = {});
+      if (!(name in day) && Object.keys(day).length >= MAX_NAMES) return;
+      day[name] = Math.min((day[name] || 0) + 1, 2000);
+      const keep = Object.keys(all).sort().slice(-KEEP_DAYS);
+      save(Object.fromEntries(keep.map((k) => [k, all[k]])));
+    }
+    function flush() {
+      const c = code(), days = load();
+      if (!c || !Object.keys(days).length || !navigator.sendBeacon) return;
+      const body = JSON.stringify(who() ? { app: APP, who: who(), days } : { app: APP, days });
+      try { if (navigator.sendBeacon(`${hub()}/api/views/${encodeURIComponent(c)}`, new Blob([body], { type: 'text/plain' }))) save({}); } catch {}
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flush(); else view('open');
+    });
+    view('open');
+    return { view, flush };
+  })();
+
+  /* What Morning counts (2026-12-07, for the apps review: does anything here get tapped?):
+   *   open           the page opened or came back on screen (Views itself)
+   *   panel:<id>     a tray pill opened its panel on the PC (setPanel): decide, projects, waiting,
+   *                  intake (Read for you), spend, feed (Lately), parked, arsenal
+   *   card:<k>       a fact card tapped, by its kind (bins, plan-week, dinner…; a rota under a name of
+   *                  its own is "other"), below
+   *   week, today    the Week and Today switch on Sundays (the Week view comes up by itself: that is "open")
+   *   sheet:ledger   the Archived ledger (ledgerOpen)
+   *   link:<app>     a link to another app or one of Morning's side pages, below: the apps row by the
+   *                  app's name, the rest by where the link goes (todo, lift, hiscores, oracle, network…)
+   * Taps another handler has taken (preventDefault) are not counted: this listens last, on window. */
+  const LINK_APP = /to-?do|runway|feeling|morning|hiscores|door|kitchen|lift|defence|german|arsenal|\bday\b/i;
+  const SIDE = /^(todo|lift|kitchen|runway|feeling|door|hiscores|network|skills|restless|constellation|oracle)$/;
+  function linkApp(a) {
+    if (a.classList.contains('app-link')) { const m = LINK_APP.exec(a.title); return m ? m[0].toLowerCase().replace('-', '') : 'other'; }
+    let u;
+    try { u = new URL(a.getAttribute('href'), location.href); } catch (e) { return ''; }
+    if (u.origin !== location.origin && u.hostname !== 'mellowt1.github.io') return '';
+    const [first, second] = u.pathname.split('/').filter(Boolean);
+    const app = first === 'morning' ? second : first;
+    return SIDE.test(app || '') ? app : '';
+  }
+  addEventListener('click', (e) => {
+    if (e.defaultPrevented || !(e.target instanceof Element)) return;
+    const t = e.target.closest('.tile[data-k], a[href]');
+    if (!t) return;
+    if (t.classList.contains('tile')) { Views.view('card:' + (FACT_ICON[t.dataset.k] ? t.dataset.k : 'other')); return; }
+    const app = linkApp(t);
+    if (app) Views.view('link:' + app);
+  });
 
   const KEY = 'morning.last.' + code;
   let last = store.get(KEY); // { at, data }
@@ -1144,6 +1217,7 @@
 
   function ledgerOpen() {
     const dlg = $('ledger');
+    Views.view('sheet:ledger');
     ledger = null;
     $('ledgerToast').hidden = true;
     renderLedger();
@@ -2790,6 +2864,7 @@
     const b = e.target.closest('button[data-view]');
     if (!b || b.dataset.view === view) return;
     view = b.dataset.view;
+    Views.view(view);
     render();
     scrollTo(0, 0);
   });
@@ -3331,6 +3406,7 @@
     openPanel = id;
     const app = $('app');
     if (id) app.dataset.open = id; else delete app.dataset.open;
+    if (id && id !== was) Views.view('panel:' + id);
     // The one that was open leaves over the exit time (none to show when it is the same one again).
     clearTimeout(closingT);
     if (was && was !== id && WIDE.matches) {

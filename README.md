@@ -55,6 +55,10 @@ The bike weather block was taken off the page on 24 September 2026 (work is two 
 
 Since 6 December 2026 some features are hidden from the page but kept: the hub still has their data and routes, the code stays, and the side pages are still there. One list near the top of `app/app.js` names them: `OFF` = lessons (What Claude learned on Sundays), soundtrack (Play, the Music chip, "Music for this?"), dread (the timer strip, Do it now, Biggest lies), energy (the dial, the pick in Start with, Energy this week), network, skills and restless (their words in the apps row; restless also its card and Spare energy this week). The page puts the list on `<html data-off>`; `app.css` hides them with `[data-off~="name"]` and the script leaves them out. To bring one back, take its name out of `OFF`.
 
+## Views
+
+Since 7 December 2026 the page counts what gets opened, so the next review of the apps can see whether anything here is tapped: `open`, the tray's panels (`panel:<id>`), the fact cards (`card:<kind>`), the Sunday Week and Today switch (`week`, `today`), the Archived ledger (`sheet:ledger`) and links to other apps and the side pages (`link:<app>`). Names only, never what is on them. The counts wait in localStorage (`morning.views`) and go to paul-hub in one beacon when the page is hidden (`POST /api/views/:code`, paul-hub `src/views.js`). The list of names is in `app/app.js`, under the Views block.
+
 ## Secrets
 
 All in the Worker, none here: `TODO_CODE` (the code in the link), `CALENDAR_PUSH_TOKEN` (Odysseus), `FIXED_EVENTS` (archery nights and countdowns, one line of JSON), `BIN_ADDRESS` (postcode and house number) and `BIRTHDAYS` (one line of JSON, `[{"name":"Nick","date":"10-12"}]`, or `"1986-10-12"` to show the age they turn). The private values sit in the gitignored `secrets.local.txt` files. Upload them with `npx wrangler secret bulk` from a temp JSON file, as the todo README shows; piping into `wrangler secret put` stores an empty secret on Windows.
