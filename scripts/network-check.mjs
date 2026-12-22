@@ -978,12 +978,12 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   });
   await page.route('**/site.**espn.com/**', (r) => r.abort());
   // The Network link is switched off on Morning (app.js OFF, 2026-12-06): gone from the live page...
-  await page.goto(BASE + '?c=' + CODE);
+  await page.goto(BASE + '?c=' + CODE + '#more');
   await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent), null, { timeout: 5000 }).catch(() => {});
   const gone = await page.evaluate(() => { const a = document.getElementById('waitNet'); return !!a && getComputedStyle(a).display === 'none'; });
   check(gone, (vp.width < 700 ? 'Morning phone' : 'Morning') + ': switched off, no Network link in the apps row (network/ stays)');
   // ...and these checks switch it back on with ?on= (localhost only), for the day it comes back.
-  await page.goto(BASE + '?c=' + CODE + '&on=network');
+  await page.goto(BASE + '?c=' + CODE + '&on=network' + '#more');
   await page.waitForFunction(() => !document.getElementById('waiting').hidden, null, { timeout: 5000 }).catch(() => {});
   const link = await page.evaluate(() => {
     const a = document.getElementById('waitNet');
@@ -1011,7 +1011,7 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   const page = await ctx.newPage();
   await ctx.route('**/api/**', (r) => r.fulfill({ status: 503, json: { error: 'mocked' }, headers: H }));
   await ctx.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + '?c=' + CODE + '&sw=1');
+  await page.goto(BASE + '?c=' + CODE + '&sw=1' + '#more');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);

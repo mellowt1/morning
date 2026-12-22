@@ -1,0 +1,77 @@
+/* The cover (Paul's pick B, 2026-12-22): Morning opens as a record sleeve. Today's song, what is new
+ * since yesterday, the first thing today. More opens the rest of Morning (app.css), which it leaves alone. */
+@font-face {
+  font-family: 'Rethink Sans'; font-style: normal; font-weight: 400 800; font-display: swap;
+  src: url(fonts/rethink-sans.woff2) format('woff2'); /* OFL, fonts/rethink-sans-OFL.txt */
+}
+html:has(#cover:not([hidden])), html:has(#cover:not([hidden])) body { background: #A9D0E8; }
+
+.cover {
+  --cv-ink: #14202B; --cv-soft: #2D465A;
+  --cv-side: min(600px, 40vw, 100dvh - 300px);
+  min-height: 100dvh; padding: 48px max(5vw, 20px, env(safe-area-inset-right)) 56px max(5vw, 20px, env(safe-area-inset-left));
+  display: flex; flex-direction: column; gap: 32px; overflow: hidden;
+  background: #A9D0E8; color: var(--cv-ink); font-family: 'Rethink Sans', system-ui, sans-serif; letter-spacing: 0;
+}
+.cv-top { display: flex; align-items: center; gap: 16px; font-size: 18px; font-weight: 500; }
+.cv-top p { margin: 0; }
+.cv-stale { font-size: 15px; color: var(--cv-soft); }
+.cv-more {
+  margin-left: auto; min-height: 44px; padding: 0 18px; border: 1.5px solid currentColor; border-radius: 22px;
+  background: none; color: inherit; font: 500 16px/1 'Rethink Sans', system-ui, sans-serif; cursor: pointer;
+}
+.cv-main { flex: 1; display: flex; align-items: center; gap: clamp(32px, 5vw, 80px); }
+
+.cv-art { position: relative; flex: none; width: calc(var(--cv-side) * 1.24); height: var(--cv-side); }
+.cv-sleeve { position: relative; width: var(--cv-side); height: var(--cv-side); box-shadow: 14px 18px 0 #86B3CF; background: #E2452B; }
+.cv-sleeve svg, .cv-sleeve img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cv-sleeve img { object-fit: cover; }
+.cv-disc {
+  position: absolute; top: 5%; left: calc(var(--cv-side) * .275); width: calc(var(--cv-side) * .9); height: 90%;
+  transition: transform .9s cubic-bezier(.22, .61, .36, 1);
+}
+.cv-disc svg { display: block; width: 100%; height: 100%; }
+.cover[data-play="starting"] .cv-disc, .cover[data-play="on"] .cv-disc { transform: translateX(7%); }
+.cv-spin { transform-origin: 270px 270px; animation: cv-spin 6s linear infinite paused; }
+.cover[data-play="on"] .cv-spin { animation-play-state: running; }
+@keyframes cv-spin { to { transform: rotate(360deg); } }
+
+.cv-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: clamp(24px, 4.4vh, 44px); }
+.cv-song { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
+.cv-title { margin: 0; font-size: clamp(44px, 5.6vw, 80px); font-weight: 800; line-height: 1; letter-spacing: -.03em; overflow-wrap: anywhere; text-wrap: balance; }
+.cv-title[data-long="1"] { font-size: clamp(36px, 4vw, 56px); }
+.cv-title[data-long="2"] { font-size: clamp(30px, 3vw, 42px); line-height: 1.08; }
+.cv-artist { margin: 10px 0 0; font-size: 22px; line-height: 1.3; }
+.cv-artist a { color: var(--cv-soft); font-size: 16px; margin-left: 10px; text-underline-offset: 3px; }
+.cv-play {
+  width: 88px; height: 88px; border: 0; border-radius: 50%; display: grid; place-items: center;
+  background: var(--cv-ink); color: #FFF; cursor: pointer; transition: transform .15s ease-out;
+}
+.cv-play:active { transform: scale(.96); }
+.cv-play span { display: grid; }
+.cv-say { margin: 0; font-size: 16px; max-width: 34ch; }
+.cv-say a { color: inherit; font-weight: 600; }
+.cv-h { margin: 0 0 8px; font-size: 16px; font-weight: 500; color: var(--cv-soft); }
+.cv-new { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 21px; font-weight: 500; line-height: 1.3; }
+.cv-new li { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 34em; }
+.cv-new a { color: inherit; text-decoration: none; }
+.cv-new a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cv-first { margin: 0; font-size: 36px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.cover :focus-visible { outline: 3px solid var(--cv-ink); outline-offset: 3px; }
+
+/* The way back, on the rest of Morning. */
+.cv-back {
+  position: absolute; z-index: 5; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); min-height: 44px; padding: 0 14px; border: 0; background: none;
+  color: var(--muted); font: 500 14px/1 var(--sans); cursor: pointer;
+}
+.cv-back:hover { color: var(--ink); }
+
+@media (max-width: 899px) {
+  .cover { --cv-side: min(74vw, 420px); padding-top: max(24px, env(safe-area-inset-top)); padding-bottom: max(40px, env(safe-area-inset-bottom)); }
+  .cv-main { flex-direction: column; align-items: flex-start; }
+  .cv-side { flex: none; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cv-disc, .cv-play { transition: none; }
+  .cv-spin { animation: none; }
+}

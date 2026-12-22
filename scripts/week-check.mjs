@@ -213,7 +213,7 @@ async function open(viewport, { dark = false, now = SUNDAY, empty = false, dread
   });
   page.on('console', (m) => consoleLines.push(m.text()));
   await page.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + '?c=' + CODE + (on ? '&on=' + on : ''));
+  await page.goto(BASE + '?c=' + CODE + (on ? '&on=' + on : '') + '#more');
   await page.waitForFunction(() => document.querySelector('.js-say').textContent.length > 0);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);

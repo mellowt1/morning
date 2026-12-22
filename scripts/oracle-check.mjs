@@ -42,7 +42,7 @@ async function open(viewport, { weeks = WEEKS, status = 200, code = CODE, path =
     if (w.status !== 200) return r.fulfill({ status: w.status, json: { error: 'not configured' }, headers: h });
     return r.fulfill({ json: { weeks: structuredClone(w.weeks) }, headers: h });
   });
-  await page.goto(BASE + path + (code ? '?c=' + code : ''));
+  await page.goto(BASE + path + (code ? '?c=' + code : '') + (path ? '' : '#more'));
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
   return { ctx, page, errors, logs, w };
@@ -115,7 +115,7 @@ for (const [name, viewport] of [['oracle-page-pc', { width: 1440, height: 1000 }
   const page = await ctx.newPage();
   await ctx.route('**/api/**', (r) => r.fulfill({ status: 503, json: { error: 'mocked' }, headers: { 'Access-Control-Allow-Origin': '*' } }));
   await ctx.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + '?c=' + CODE + '&sw=1');
+  await page.goto(BASE + '?c=' + CODE + '&sw=1' + '#more');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);

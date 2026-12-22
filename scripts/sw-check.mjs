@@ -120,7 +120,7 @@ async function fresh(ver, viewport = { width: 1440, height: 900 }) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await ctx.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + Q);
+  await page.goto(BASE + Q + '#more');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await page.waitForFunction(() => /^As of/.test(document.getElementById('asOf').textContent));
@@ -252,7 +252,7 @@ try {
     site.down = true;
     hub.down = true;
     const t = Date.now();
-    await page.goto(BASE + Q);
+    await page.goto(BASE + Q + '&start=2#more');
     await loaded(page);
     await page.waitForFunction(() => !document.getElementById('stale').hidden, null, { timeout: 20000 }).catch(() => {});
     const ms = Date.now() - t;
@@ -278,7 +278,7 @@ try {
     site.ver = 'v2';
     site.down = true;
     hub.down = true;
-    await page.goto(BASE + Q);
+    await page.goto(BASE + Q + '&start=2#more');
     await loaded(page);
     const p = await probe(page);
     check(one(p, 'v1'), 'offline in the publish window: the old set, whole: ' + set(p));
@@ -290,7 +290,7 @@ try {
     const { ctx, page } = await fresh('v1');
     site.hang = /./;
     const t = Date.now();
-    await page.goto(BASE + Q, { timeout: 20000 }).catch(() => {});
+    await page.goto(BASE + Q + '&start=2#more', { timeout: 20000 }).catch(() => {});
     const up = await page.waitForFunction(() => !!self.__appVer, null, { timeout: 15000 }).then(() => true).catch(() => false);
     const ms = Date.now() - t;
     const p = up ? await probe(page) : { html: '?', js: '?', css: '?' };

@@ -47,7 +47,7 @@ async function open(lift, viewport) {
     fixed: { events: [], countdowns: [] }, weather: null, arsenal: null, bins: null, birthdays: { birthdays: [] }, news: { items: [] }, kitchen: null, projects: null, german: null, week: null,
     lift } }));
   await page.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + '?c=' + CODE);
+  await page.goto(BASE + '?c=' + CODE + '#more');
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(500);
   return { page, ctx, errors };

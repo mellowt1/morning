@@ -110,7 +110,7 @@ async function open(w, viewport, { when = NOW, path = '', code = CODE, reduce = 
   await page.route('**/api/energy/**', w.energy);
   await page.route('**/api/restless/**', w.rest);
   await page.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + path + (code ? '?c=' + code : '') + (code && on ? '&on=' + on : ''));
+  await page.goto(BASE + path + (code ? '?c=' + code : '') + (code && on ? '&on=' + on : '') + (path ? '' : '#more'));
   if (!path) await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);

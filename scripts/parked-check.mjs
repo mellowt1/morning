@@ -69,7 +69,7 @@ async function open(viewport, dark) {
     return r.fulfill({ json: w.answer(), headers: h });
   });
   await page.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + '?c=' + CODE);
+  await page.goto(BASE + '?c=' + CODE + '#more');
   // The PC (Focus layout, 2026-11-04) keeps Parked behind its chip in the tray: open it.
   if (viewport.width >= 1100) await page.click('#tray [data-panel="parked"]');
   await page.waitForSelector('#parkList .park');

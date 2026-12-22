@@ -158,7 +158,7 @@ async function open(w, viewport, { clock = 'fixed', reduce = false, ua = null, t
   await page.route('**/api/soundtrack/**', w.sound);
   await page.route('**/api/spotify/**', w.spot);
   await page.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + '?c=' + CODE + (on ? '&on=' + on : ''));
+  await page.goto(BASE + '?c=' + CODE + (on ? '&on=' + on : '') + '#more');
   if (clock !== 'fixed') await page.clock.runFor(1000);
   await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
   await page.evaluate(() => document.fonts.ready);

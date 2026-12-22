@@ -210,7 +210,7 @@ async function open(browser, { vp, day = WED, path = '', query = '', data = {} }
   await page.route('**/site.**espn.com/**', (r) => r.abort());
   const json = (body) => (r) => (r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: H }) : r.fulfill({ json: body, headers: H }));
   for (const [route, body] of Object.entries(data)) await page.route(`**/api/${route}/**`, json(body));
-  await page.goto(BASE + path + '?c=' + CODE + query);
+  await page.goto(BASE + path + '?c=' + CODE + query + (path ? '' : '#more'));
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
   return page;

@@ -1019,12 +1019,12 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { w
   });
   await page.route('**/site.**espn.com/**', (r) => r.abort());
   // The Skills link is switched off on Morning (app.js OFF, 2026-12-06): gone from the live page...
-  await page.goto(BASE + '?c=' + CODE);
+  await page.goto(BASE + '?c=' + CODE + '#more');
   await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent), null, { timeout: 5000 }).catch(() => {});
   const gone = await page.evaluate(() => { const a = document.getElementById('waitSkills'); return !!a && getComputedStyle(a).display === 'none'; });
   check(gone, (vp.width < 700 ? `Morning ${vp.width}` : 'Morning') + ': switched off, no Skills link in the apps row (skills/ stays)');
   // ...and these checks switch it (and Network, which it sits beside) back on with ?on= (localhost only).
-  await page.goto(BASE + '?c=' + CODE + '&on=network,skills');
+  await page.goto(BASE + '?c=' + CODE + '&on=network,skills' + '#more');
   await page.waitForFunction(() => !document.getElementById('waiting').hidden, null, { timeout: 5000 }).catch(() => {});
   const link = await page.evaluate(() => {
     const a = document.getElementById('waitSkills');
@@ -1053,7 +1053,7 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { w
   const page = await ctx.newPage();
   await ctx.route('**/api/**', (r) => r.fulfill({ status: 503, json: { error: 'mocked' }, headers: H }));
   await ctx.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + '?c=' + CODE + '&sw=1');
+  await page.goto(BASE + '?c=' + CODE + '&sw=1' + '#more');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);

@@ -74,7 +74,7 @@ async function shoot(data, viewport, name, act, when = NOON) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route('**/api/morning/**', (r) => r.fulfill({ json: data, headers: { 'Access-Control-Allow-Origin': '*' } }));
   await page.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + '?c=' + CODE);
+  await page.goto(BASE + '?c=' + CODE + '#more');
   await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(1600); // first light: the sun takes its place after 320 ms, the entrance ends by 1.5 s
@@ -207,7 +207,7 @@ await shoot(answer(), { width: 820, height: 1180 }, 'cards-tablet');
   await page.clock.setFixedTime(new Date(NOON));
   await page.route('**/api/morning/**', (rt) => rt.fulfill({ json: answer(), headers: { 'Access-Control-Allow-Origin': '*' } }));
   await page.route('**/site.**espn.com/**', (rt) => rt.abort());
-  await page.goto(BASE + '?c=' + CODE);
+  await page.goto(BASE + '?c=' + CODE + '#more');
   await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
   await page.waitForTimeout(800);
   const st = () => page.evaluate(() => { const c = document.getElementById('intake'), t = document.getElementById('tray'); const r = c.getBoundingClientRect();
@@ -263,7 +263,7 @@ await shoot(answer(), { width: 820, height: 1180 }, 'cards-tablet');
   page.on('pageerror', (e) => errors.push(e.message));
   await page.clock.setFixedTime(new Date(NOON));
   await page.route('**/api/**', (r) => r.abort());
-  await page.goto(BASE + '?c=' + CODE);
+  await page.goto(BASE + '?c=' + CODE + '#more');
   await page.waitForFunction(() => /No connection/.test(document.getElementById('asOf').textContent));
   const o = await page.evaluate(() => ({
     retry: document.querySelectorAll('[data-retry]').length,
@@ -296,7 +296,7 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
   await page.clock.setFixedTime(new Date(NOON));
   let data = answer();
   await page.route('**/api/morning/**', (r) => r.fulfill({ json: data, headers: { 'Access-Control-Allow-Origin': '*' } }));
-  await page.goto(BASE + '?c=' + CODE);
+  await page.goto(BASE + '?c=' + CODE + '#more');
   await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
   const firstOpen = await page.evaluate(() => document.querySelectorAll('.is-new').length);
   check(firstOpen === 0, 'the first ever open marks nothing');
@@ -317,7 +317,7 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
   page.on('pageerror', (e) => errors.push(e.message));
   await page.clock.install({ time: new Date(at(0, '13:08').replace(':00+', ':50+')) });
   await page.route('**/api/morning/**', (r) => r.fulfill({ json: answer(), headers: { 'Access-Control-Allow-Origin': '*' } }));
-  await page.goto(BASE + '?c=' + CODE);
+  await page.goto(BASE + '?c=' + CODE + '#more');
   await page.clock.runFor(2000);
   const before = await page.evaluate(() => document.querySelector('[data-clock="here"]').textContent);
   await page.clock.runFor(8200);
@@ -374,7 +374,7 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
     await page.route('**/api/morning/**', (r) => r.fulfill({ json: answer(), headers: { 'Access-Control-Allow-Origin': '*' } }));
     await page.route('**/api/energy/**', w.route);
     await page.route('**/site.**espn.com/**', (r) => r.abort());
-    await page.goto(BASE + '?c=' + CODE + ON);
+    await page.goto(BASE + '?c=' + CODE + ON + '#more');
     await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(300);
@@ -543,7 +543,7 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
     await page.route('**/api/energy/**', w.energy);
     await page.route('**/api/dread/**', w.dread);
     await page.route('**/site.**espn.com/**', (r) => r.abort());
-    await page.goto(BASE + '?c=' + CODE + ON);
+    await page.goto(BASE + '?c=' + CODE + ON + '#more');
     if (clock !== 'fixed') await page.clock.runFor(1000);
     await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
     await page.evaluate(() => document.fonts.ready);
@@ -747,7 +747,7 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
     await page.route('**/api/waiting/**', w.waiting);
     await page.route('**/api/energy/**', (r) => r.abort());
     await page.route('**/site.**espn.com/**', (r) => r.abort());
-    await page.goto(BASE + '?c=' + CODE);
+    await page.goto(BASE + '?c=' + CODE + '#more');
     await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(300);
@@ -954,7 +954,7 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
     await page.route('**/api/energy/**', (r) => r.abort());
     await page.route('**/api/waiting/**', (r) => r.abort());
     await page.route('**/site.**espn.com/**', (r) => r.abort());
-    await page.goto(BASE + '?c=' + CODE);
+    await page.goto(BASE + '?c=' + CODE + '#more');
     await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(300);
@@ -1169,7 +1169,7 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
     await page.route('**/api/archive/**', w.archive);
     await page.route('**/api/waiting/**', w.waiting);
     await page.route('**/site.**espn.com/**', (r) => r.abort());
-    await page.goto(BASE + '?c=' + CODE + ON);
+    await page.goto(BASE + '?c=' + CODE + ON + '#more');
     await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(400);
@@ -1398,7 +1398,7 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
     await page.route('**/api/oracle/**', w.oracle);
     for (const other of ['energy', 'dread', 'archive', 'waiting']) await page.route(`**/api/${other}/**`, (r) => r.abort());
     await page.route('**/site.**espn.com/**', (r) => r.abort());
-    await page.goto(BASE + '?c=' + CODE);
+    await page.goto(BASE + '?c=' + CODE + '#more');
     if (clock !== 'fixed') await page.clock.runFor(1000);
     await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
     await page.evaluate(() => document.fonts.ready);
@@ -1566,7 +1566,7 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
     await page.route('**/api/dread/**', (r) => { asked.dread++; return r.fulfill({ json: { running: { task: 'task00000003', name: 'Book the train', section: 'today', startedAt: ago(10), dread: 4, level: null, source: 'todo', mins: 10 }, offer: null }, headers: h }); });
     await page.route('**/api/archive/**', (r) => r.fulfill({ json: { due: [{ task: 'task00000021', name: 'Call the bank about the old account', section: 'soon', skips: 7 }], archived: 0, limit: 5 }, headers: h }));
     await page.route('**/site.**espn.com/**', (r) => r.abort());
-    await page.goto(BASE + '?c=' + CODE);
+    await page.goto(BASE + '?c=' + CODE + '#more');
     await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(600);
@@ -1657,7 +1657,7 @@ check(r.projects === 0 && /can't load/.test(r.arsenal) && r.today.some((x) => /c
   await page.route('**/api/morning/**', (q) => q.fulfill({ json: sunday, headers: { 'Access-Control-Allow-Origin': '*' } }));
   await page.route('**/site.**espn.com/**', (q) => q.abort());
   await page.route('https://example.com/**', (q) => q.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Kitchen</title>' }));
-  await page.goto(BASE + '?c=' + CODE);
+  await page.goto(BASE + '?c=' + CODE + '#more');
   await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
   await page.waitForTimeout(1600);
   const at = await page.locator('#facts a.tile[data-k="plan-week"]').boundingBox();

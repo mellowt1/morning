@@ -69,6 +69,7 @@
       'check': '<path d="M5 11.5l4.5 4.5L19 6.5"/>',
       'plus': '<path d="M12 5v14M5 12h14"/>',
       'play': '<path d="M8.5 5.5v13l10.5-6.5z" fill="currentColor"/>',
+      'pause': '<rect x="6" y="5" width="4" height="14" rx="1.25" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1.25" fill="currentColor" stroke="none"/>',
       'battery': '<rect x="2.5" y="7.5" width="16.5" height="9" rx="2.5"/><path d="M21.5 10.5v3"/>',
     // kit:end
   };
@@ -109,7 +110,8 @@
     $('nocode').hidden = false;
     return;
   }
-  $('app').hidden = false;
+  // The cover opens first (cover.js); #more is the rest of Morning. Made below, once its helpers are there.
+  let cover = null;
   const hubCode = code; // Views (below) has a code() of its own
 
   /* Views: which screens and sheets get opened, counted on this phone per day and sent to paul-hub
@@ -319,7 +321,7 @@
 
   function saveSeen() {
     const data = last && last.data;
-    if (!data) return;
+    if (!data || $('app').hidden) return; // the cover was up: these rows were not looked at
     seen = { at: Date.now(), keys: keysOf(data, new Date()).map((k) => k.key) };
     store.set(SEEN_KEY, seen);
     fresh = new Set();
@@ -3359,6 +3361,7 @@
     renderHiscores(data && data.hiscores);
     renderTray(data);
     renderAsOf(now);
+    if (cover) cover.render(data, arsenal, now, failed ? $('stale').textContent : '');
   }
 
   /* ---------- The PC (1100 px and up): the tray and its panels ----------
@@ -3530,6 +3533,7 @@
       if (r.status === 404 || r.status === 400) {
         // The code is not known to the Worker: say so, show nothing else.
         $('app').hidden = true;
+        cover.hide();
         $('nocode').hidden = false;
         return;
       }
@@ -3587,6 +3591,11 @@
     tickT = setTimeout(tick, 60000 - (Date.now() % 60000) + 30);
   }
 
+  cover = self.MorningCover.make({
+    $, API, code, store, hubFetch, kit, esc, setHTML, ok, ymd, addDays, calendarDays, deviceKind, render,
+    dateLine: (d) => `${DAYS[weekday(d)]} ${+d.slice(8, 10)} ${MONTHS[+d.slice(5, 7) - 1]}`,
+    open: (uri) => { location.href = uri; }, // the Spotify app, on this device
+  });
   firstLight();
   render();
   load();
@@ -3604,6 +3613,7 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { saveSeen(); return; }
     visibleSince = Date.now();
+    cover.back();
     firstLight();
     render();
     load();

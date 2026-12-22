@@ -19,6 +19,7 @@
 <link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <script src="sun.js"></script>
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="cover.css">
 </head>
 <body>
 
@@ -27,7 +28,29 @@
   <p>This screen opens from your private link, the same one as the to-do app.</p>
 </div>
 
+<!-- The cover (2026-12-22): today's song, what is new, the first thing today. Filled by cover.js. -->
+<main id="cover" class="cover" data-play="off" hidden>
+  <div class="cv-top"><p id="cvDate"></p><p id="cvStale" class="cv-stale" role="status"></p><button type="button" id="cvMore" class="cv-more">More</button></div>
+  <div class="cv-main">
+    <div class="cv-art" aria-hidden="true">
+      <div class="cv-disc"><svg data-art viewBox="0 0 540 540"><g class="cv-spin"><circle cx="270" cy="270" r="268" fill="#1A1D21"/><circle cx="270" cy="270" r="250" fill="none" stroke="#3A3F45" stroke-width="1.5"/><circle cx="270" cy="270" r="232" fill="none" stroke="#3A3F45" stroke-width="1.5"/><circle cx="270" cy="270" r="214" fill="none" stroke="#3A3F45" stroke-width="1.5"/><circle cx="270" cy="270" r="196" fill="none" stroke="#3A3F45" stroke-width="1.5"/><circle cx="270" cy="270" r="178" fill="none" stroke="#3A3F45" stroke-width="1.5"/><circle cx="270" cy="270" r="160" fill="none" stroke="#3A3F45" stroke-width="1.5"/><circle cx="270" cy="270" r="142" fill="none" stroke="#3A3F45" stroke-width="1.5"/><path d="M270 270L420 60A258 258 0 0 1 490 134Z" fill="#FFF" opacity=".09"/><path d="M270 270L120 480A258 258 0 0 1 50 406Z" fill="#FFF" opacity=".07"/><circle cx="270" cy="270" r="88" fill="#FFD76B"/><path d="M182 270A88 88 0 0 0 358 270Z" fill="#E2452B"/><circle cx="270" cy="270" r="9" fill="#A9D0E8"/></g></svg></div>
+      <div class="cv-sleeve"><svg data-art viewBox="0 0 560 560"><path d="M0 0H560V560H0Z" fill="#E2452B"/><circle cx="280" cy="400" r="360" fill="#EA6A36"/><circle cx="280" cy="400" r="290" fill="#F39A47"/><circle cx="280" cy="400" r="220" fill="#FFD76B"/><circle cx="280" cy="400" r="150" fill="#FFF3D6"/><path d="M0 400C90 372 180 420 290 398S480 372 560 402V560H0Z" fill="#1F5F8B"/><path d="M0 462C120 436 210 486 330 460S500 444 560 466V560H0Z" fill="#17476A"/></svg><img id="cvImg" alt="" hidden></div>
+    </div>
+    <div class="cv-side">
+      <div id="cvSong" class="cv-song" hidden>
+        <div><h1 id="cvTitle" class="cv-title"></h1><p class="cv-artist"><span id="cvArtist"></span><a id="cvLink" target="_blank" rel="noreferrer">Spotify</a></p></div>
+        <button type="button" id="cvPlay" class="cv-play"><span></span></button>
+        <p id="cvSay" class="cv-say" role="status" hidden></p>
+      </div>
+      <p id="cvConnect" class="cv-say" hidden>No song yet. <a href="../todo/">Connect Spotify in To-do</a></p>
+      <section id="cvNewBox" aria-labelledby="cvNewH" hidden><h2 id="cvNewH" class="cv-h">Since yesterday</h2><ul id="cvNew" class="cv-new"></ul></section>
+      <section id="cvFirstBox" aria-labelledby="cvFirstH" hidden><h2 id="cvFirstH" class="cv-h">First thing today</h2><p id="cvFirst" class="cv-first"></p></section>
+    </div>
+  </div>
+</main>
+
 <div id="app" class="page" hidden>
+  <button type="button" id="cvBack" class="cv-back">Cover</button>
   <!-- The head (the kit, 2026-12-06): the date as a small line, The Hague's time as the big number,
        one line about the day under it, then the apps. Miami and Guayaquil on the right. -->
   <header class="head">
@@ -497,6 +520,7 @@
 </div>
 
 <script src="arsenal.js"></script>
+<script src="cover.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
