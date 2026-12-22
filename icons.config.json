@@ -8,7 +8,7 @@
     { "file": "app/restless/index.html", "format": "sprite", "ids": { "i-plus": "plus" } }
   ],
   "scan": [
-    "app/index.html", "app/app.js", "app/cover.js", "app/arsenal.js", "app/sun.js",
+    "app/index.html", "app/app.js", "app/cover.js", "app/quotes.js", "app/arsenal.js", "app/sun.js",
     "app/network/index.html", "app/skills/index.html", "app/skills/skills.js",
     "app/constellation/index.html", "app/restless/index.html", "app/restless/restless.js",
     "app/oracle/index.html", "app/oracle/oracle.js", "app/hiscores/index.html", "app/hiscores/hiscores.js"

@@ -16,6 +16,7 @@ const FILES = [
   './app.js',
   './cover.css',
   './cover.js',
+  './quotes.js',
   './arsenal.js',
   './sun.js',
   './fonts/geist.woff2',

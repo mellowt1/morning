@@ -1,12 +1,13 @@
-/* The cover: the first thing Paul sees (his pick B, 2026-12-22). Today's song on a record sleeve, at
- * most three things that are new, and the first appointment. Nothing on it is a task, and nothing on
- * it shows on two days. app.js makes it with what it already has (MorningCover.make) and calls
+/* The cover: the first thing Paul sees (his pick B, 2026-12-22), there to put him in a good mood.
+ * Today's song on a record sleeve, a line from a book (quotes.js), at most two things that are new,
+ * and the first appointment. No tasks, no news headlines, no vacancies (Paul, 2026-12-22), and nothing
+ * new shows on two days. app.js makes it with what it already has (MorningCover.make) and calls
  * render() with each answer from the hub; the song comes from GET /api/song/:code (paul-hub src/song.js).
  *
  * More (#more, so Back works) shows the rest of Morning as it was. A new day opens on the cover again. */
 (function (root) {
   'use strict';
-  const NEW_MAX = 3;
+  const NEW_MAX = 2;
   const HOUR = 3600000;
 
   /* Pure: "Lovely Day - 2012 Remaster (feat. X)" reads "Lovely Day". */
@@ -18,8 +19,8 @@
     return s || String(t || '');
   }
 
-  /* Pure: everything that could be news, best first: [{ key, text, link? }]. Only from yesterday on;
-   * repeating things (tasks, workouts, jobs that ran) are never news. h: ok, ymd, addDays. */
+  /* Pure: everything that could be news, best first: [{ key, text }]. Only from yesterday on;
+   * repeating things (tasks, workouts, jobs that ran), headlines and vacancies are never news. h: ok, ymd, addDays. */
   function newsOf(data, arsenal, now, h) {
     const out = [];
     if (!data) return out;
@@ -37,13 +38,11 @@
     const per = new Set();
     for (const e of events) {
       if (!e || !e.text || !recent(e.at) || ['task', 'job', 'workout', 'dinner'].includes(e.kind)) continue;
-      if (['intake', 'lift', 'todo', 'plan-regreso'].includes(e.source) || /^projects list refreshed/i.test(e.text)) continue;
+      if (['intake', 'lift', 'todo', 'plan-regreso', 'defence-digest'].includes(e.source) || /^(projects list refreshed|vacancy\b)/i.test(e.text)) continue;
       if (per.has(e.source)) continue; // one line per app
       per.add(e.source);
       out.push({ key: 'ev:' + e.id, text: e.text });
     }
-    const n = h.ok(data.news) && Array.isArray(data.news.items) ? data.news.items[0] : null;
-    if (n && n.title) out.push({ key: 'nos:' + n.title, text: n.title, link: n.link });
     return out;
   }
 
@@ -63,6 +62,9 @@
     const again = new Set(list(tomorrow).map((e) => e.title + e.time));
     return list(today).find((e) => e.s > now.valueOf() && !again.has(e.title + e.time)) || null;
   }
+
+  /* Pure: the day's quote: the list in order, one a day, so it comes back only after the whole list. */
+  const quoteOf = (list, date) => list[Math.floor(Date.parse(date + 'T00:00:00Z') / 864e5) % list.length];
 
   function make(h) {
     const $ = h.$, el = $('cover'), app = $('app');
@@ -190,8 +192,11 @@
       renderSong();
       const shown = h.store.get(SHOWN) || {};
       const items = chooseNew(newsOf(data, arsenal, now, h), shown, d);
-      $('cvNewBox').hidden = !data;
-      h.setHTML($('cvNew'), items.map((i) => `<li>${/^https:\/\//.test(i.link || '') ? `<a href="${h.esc(i.link)}" target="_blank" rel="noreferrer">${h.esc(i.text)}</a>` : h.esc(i.text)}</li>`).join('') || '<li>Nothing new.</li>');
+      $('cvNewBox').hidden = !items.length;
+      h.setHTML($('cvNew'), items.map((i) => `<li>${h.esc(i.text)}</li>`).join(''));
+      const [words, who] = quoteOf(root.MorningQuotes, d);
+      setText($('cvQuote'), words);
+      setText($('cvWho'), who);
       if (!document.hidden && items.some((i) => !shown[i.key])) {
         const keep = h.addDays(d, -30);
         const next = Object.fromEntries(Object.entries(shown).filter(([, on]) => on >= keep));
@@ -219,5 +224,5 @@
     return { render, back, hide() { el.hidden = true; } };
   }
 
-  root.MorningCover = { make, shortTitle, newsOf, chooseNew, firstOf };
+  root.MorningCover = { make, shortTitle, newsOf, chooseNew, firstOf, quoteOf };
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -20,9 +20,16 @@ const data = (over = {}) => ({
   fixed: { events: [], countdowns: [] },
   arsenal: { next: null, last: { opponent: 'Fictional Rovers', us: 2, them: 0, result: 'Won', pens: null, kickoff: '2026-12-21T20:00:00Z' } },
   intake: { recent: [{ id: 'r1', at: '2026-12-21T15:00:00Z', kind: 'letter', summary: 'A letter from the bank' }, { id: 'r0', at: '2026-12-10T15:00:00Z', summary: 'An old letter' }] },
-  events: { events: [{ id: 'e0', source: 'todo', kind: 'task', text: 'A task was done', at: '2026-12-22T05:00:00Z' }, { id: 'e1', source: 'feeling', kind: 'checkin', text: 'Nick checked in', at: '2026-12-22T05:00:00Z' }] },
+  events: { events: [{ id: 'e0', source: 'todo', kind: 'task', text: 'A task was done', at: '2026-12-22T05:00:00Z' }, { id: 'e2', source: 'defence-digest', kind: 'note', text: 'Vacancy: a job', at: '2026-12-22T05:30:00Z' }, { id: 'e1', source: 'feeling', kind: 'checkin', text: 'Nick checked in', at: '2026-12-22T05:00:00Z' }] },
   news: { items: [{ title: 'Een kop van de NOS', link: 'https://nos.nl/a' }] }, links: { links: [] }, ...over,
 });
+// The day with the longest quote, for the tightest fit.
+globalThis.self = globalThis;
+await import('../app/quotes.js');
+const Q = globalThis.MorningQuotes, longest = Q.reduce((m, q, i) => (q[0].length > Q[m][0].length ? i : m), 0);
+let dayN = Math.floor(Date.parse('2027-01-01') / 864e5); while (dayN % Q.length !== longest) dayN++;
+const LONGEST = new Date(dayN * 864e5).toISOString().slice(0, 10);
+check(new Set(Q.map((q) => q[0])).size === Q.length && Q.every((q) => q.length === 2 && q[0] && q[1]), Q.length + ' quotes, each once, each with a name');
 const browser = await chromium.launch();
 async function open({ d = data(), s = { date: '2026-12-22', song: song() }, play = { ok: true }, at = '2026-12-22T08:00:00+01:00', hash = '', view = { width: 1440, height: 900 }, store, hub = true, motion = 'no-preference' } = {}) {
   const ctx = await browser.newContext({ viewport: view, storageState: store, reducedMotion: motion });
@@ -49,7 +56,7 @@ async function open({ d = data(), s = { date: '2026-12-22', song: song() }, play
   await page.route('**/site.**espn.com/**', (r) => r.abort());
   await page.goto(BASE + '?c=' + CODE + hash);
   await page.waitForTimeout(500);
-  t.see = () => page.evaluate(() => { const v = (id) => { const e = document.getElementById(id); return e && e.getClientRects().length ? e.innerText.trim() : null; }; return { cover: !document.getElementById('cover').hidden, app: !document.getElementById('app').hidden, title: v('cvTitle'), artist: v('cvArtist'), news: [...document.querySelectorAll('#cvNew li')].map((x) => x.innerText.trim()), first: v('cvFirst'), date: v('cvDate'), stale: v('cvStale'), say: v('cvSay'), connect: v('cvConnect'), state: document.getElementById('cover').dataset.play, label: document.getElementById('cvPlay').getAttribute('aria-label'), wide: document.documentElement.scrollWidth > innerWidth, tall: document.documentElement.scrollHeight > innerHeight }; });
+  t.see = () => page.evaluate(() => { const v = (id) => { const e = document.getElementById(id); return e && e.getClientRects().length ? e.innerText.trim() : null; }; return { cover: !document.getElementById('cover').hidden, app: !document.getElementById('app').hidden, title: v('cvTitle'), artist: v('cvArtist'), news: [...document.querySelectorAll('#cvNew li')].map((x) => x.innerText.trim()), first: v('cvFirst'), quote: v('cvQuote'), who: v('cvWho'), date: v('cvDate'), stale: v('cvStale'), say: v('cvSay'), connect: v('cvConnect'), state: document.getElementById('cover').dataset.play, label: document.getElementById('cvPlay').getAttribute('aria-label'), wide: document.documentElement.scrollWidth > innerWidth, tall: document.documentElement.scrollHeight > innerHeight }; });
   t.shot = (name) => page.screenshot({ path: fileURLToPath(new URL(name + '.png', OUT)) });
   return t;
 }
@@ -57,7 +64,8 @@ async function open({ d = data(), s = { date: '2026-12-22', song: song() }, play
   const t = await open(); let v = await t.see();
   check(v.cover && !v.app, 'Morning opens on the cover');
   check(v.title === 'Lovely Day' && v.artist === 'Bill Withers' && v.date === 'Tuesday 22 December', 'the song, the artist and the date');
-  check(JSON.stringify(v.news) === JSON.stringify(['Arsenal beat Fictional Rovers 2–0', 'A letter from the bank', 'Nick checked in']), 'three new things, no task, nothing old: ' + v.news.join(' | '));
+  check(JSON.stringify(v.news) === JSON.stringify(['Arsenal beat Fictional Rovers 2–0', 'A letter from the bank']), 'two new things, no task, nothing old: ' + v.news.join(' | '));
+  const quote = v.quote; check(!!v.quote && !!v.who, 'a quote and who said it: ' + v.quote);
   check(v.first === 'Dentist, 10:30', 'the first appointment, not the daily routine: ' + v.first);
   check(!v.wide && !v.tall, 'fits 1440 x 900 without scrolling');
   await t.shot('cover-pc');
@@ -80,9 +88,9 @@ async function open({ d = data(), s = { date: '2026-12-22', song: song() }, play
   await t.page.click('#cvMore'); await t.page.click('#cvBack'); await t.page.waitForTimeout(200); check((await t.see()).cover, 'Cover returns to the cover');
   check(!t.errors.length, 'no script errors ' + t.errors.join());
   const store = await t.ctx.storageState(); await t.ctx.close();
-  const same = await open({ store }); check((await same.see()).news.length === 3, 'the same lines all day'); await same.ctx.close();
+  const same = await open({ store }); check((await same.see()).news.length === 2, 'the same lines all day'); await same.ctx.close();
   const next = await open({ store, at: '2026-12-23T08:00:00+01:00', s: { date: '2026-12-23', song: song({ title: 'Another One' }) } }); v = await next.see();
-  check(v.title === 'Another One' && v.news.join() === 'Een kop van de NOS', 'the next day: a new song, no line twice: ' + v.news.join(' | ')); await next.ctx.close();
+  check(v.title === 'Another One' && v.news.join() === 'Nick checked in' && v.quote && v.quote !== quote, 'the next day: a new song and quote, no line twice, no headline, no vacancy: ' + v.news.join(' | ')); await next.ctx.close();
 }
 {
   const t = await open({ play: { ok: false, why: 'premium' } });
@@ -97,7 +105,7 @@ async function open({ d = data(), s = { date: '2026-12-22', song: song() }, play
 }
 {
   const t = await open({ s: { date: '2026-12-22', song: null, why: 'connect again' }, d: data({ arsenal: { error: 'x' }, intake: { error: 'x' }, events: null, news: { error: 'x' }, calendar: { events: [] } }) }); const v = await t.see();
-  check(!v.title && /Connect Spotify/.test(v.connect) && v.news.join() === 'Nothing new.' && !v.first, 'no song, no news, no appointment: calm, nothing broken');
+  check(!v.title && /Connect Spotify/.test(v.connect) && !v.news.length && !v.first && !!v.quote, 'no song, no news, no appointment: just the quote');
   check(!t.errors.length, 'no script errors ' + t.errors.join()); await t.shot('cover-quiet'); await t.ctx.close();
 }
 {
@@ -105,7 +113,7 @@ async function open({ d = data(), s = { date: '2026-12-22', song: song() }, play
   check(v.cover && !v.title && !!v.stale && !t.errors.length, 'no hub: the plain sleeve, and it says so: ' + v.stale); await t.ctx.close();
 }
 for (const [name, view] of [['cover-laptop', { width: 1280, height: 720 }], ['cover-phone', { width: 390, height: 844 }], ['cover-tablet', { width: 900, height: 700 }]]) {
-  const t = await open({ view, s: { date: '2026-12-22', song: song({ title: 'The Longest Possible Name for a Song About Mornings - 2012 Remaster', artist: 'Somebody With a Long Name, Another' }) } }); const v = await t.see();
+  const t = await open({ view, at: LONGEST + 'T08:00:00+01:00', s: { date: LONGEST, song: song({ title: 'The Longest Possible Name for a Song About Mornings - 2012 Remaster', artist: 'Somebody With a Long Name, Another' }) }, d: data({ calendar: { events: [{ title: 'Dentist', start: LONGEST + 'T10:30:00+01:00', end: LONGEST + 'T11:00:00+01:00' }] }, arsenal: { last: { opponent: 'Fictional Rovers', us: 2, them: 0, result: 'Won', kickoff: LONGEST + 'T02:00:00Z' } }, intake: { recent: [{ id: 'r9', at: LONGEST + 'T03:00:00Z', summary: 'A letter from the bank' }] } }) }); const v = await t.see();
   check(!v.wide && v.title === 'The Longest Possible Name for a Song About Mornings', name + ': no sideways scroll, a tidy title');
   if (name === 'cover-laptop') check(!v.tall, 'fits 1280 x 720 without scrolling');
   await t.shot(name); await t.ctx.close();
