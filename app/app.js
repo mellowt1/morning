@@ -159,7 +159,7 @@
    *   open           the page opened or came back on screen (Views itself)
    *   panel:<id>     a tray pill opened its panel on the PC (setPanel): decide, projects, waiting,
    *                  intake (Read for you), spend, feed (Lately), parked, arsenal
-   *   card:<k>       a fact card tapped, by its kind (bins, plan-week, dinner…; a rota under a name of
+   *   card:<k>       a fact card tapped, by its kind (bins, cleaning, dinner…; a rota under a name of
    *                  its own is "other"), below
    *   week, today    the Week and Today switch on Sundays (the Week view comes up by itself: that is "open")
    *   sheet:ledger   the Archived ledger (ledgerOpen)
@@ -1641,7 +1641,6 @@
   const FACT_ICON = {
     dinner: '<img src="icons/apps/kitchen.png" alt="" width="22" height="22">',
     dough: '<img src="icons/apps/kitchen.png" alt="" width="22" height="22">',
-    'plan-week': '<img src="icons/apps/kitchen.png" alt="" width="22" height="22">',
     'eating-out': kit('fork', 20),
     bins: kit('bins', 20),
     cleaning: kit('cleaning', 20),
@@ -1690,25 +1689,6 @@
       return tile('Dough', mix, on ? 'For ' + esc(on) : '');
     }
     return tile('Dinner', esc(k.tonight.title), mix);
-  }
-
-  /* Sunday, with next week's dinners not planned yet: the hub sends kitchen.planWeek while fewer than
-   * 4 of the 7 are on the plan, and drops it at 4. The card opens Kitchen on that week's Week view:
-   * the Kitchen link from the apps row (it carries the code, so it lives in the Worker's LINKS
-   * secret, never here) with #week=<week>&p=<whose plan> on the end. No Kitchen link: a plain card. */
-  function planWeekTile(k, l) {
-    const p = ok(k) && k.planWeek;
-    if (!p || typeof p !== 'object' || !/^\d{4}-W\d{2}$/.test(String(p.week))) return '';
-    const app = l && ok(l) && Array.isArray(l.links) ? l.links.find((x) => /kitchen/i.test(String(x.name)) && /^https:\/\//.test(String(x.url))) : null;
-    let href = '';
-    if (app) {
-      try {
-        const u = new URL(app.url);
-        u.hash = 'week=' + p.week + (/^[a-z]{1,20}$/.test(String(p.who || '')) ? '&p=' + p.who : '');
-        href = u.href;
-      } catch (e) { href = ''; }
-    }
-    return tile(String(p.label || 'Next week'), esc(p.value || 'Plan dinners'), esc(p.sub || ''), href ? 'Plan next week in Kitchen' : '', { k: 'plan-week', href });
   }
 
   /* Out for dinner: the hub's dinner.away from Day, with the event's title (Kitchen shows only
@@ -1813,7 +1793,6 @@
       tiles += chaseTile(data.waiting);
       const away = nextAway(data.dinner, now);
       tiles += dinnerTile(data.kitchen, !!away && away.date === ymd(now));
-      tiles += planWeekTile(data.kitchen, data.links);
       tiles += awayTiles(data.dinner, now);
       const bin = binLine(data.bins, now);
       if (bin) tiles += tile('Bins', bin.soon ? `<span class="soon-text">${esc(bin.when)}</span>` : esc(bin.when), esc(bin.what));
@@ -2424,11 +2403,6 @@
     if (!w) return null;
     $('wkLabel').textContent = `Week ${w.week} · ${span(w.from, w.to)}`;
     if (!on) return null;
-
-    // Next week's dinners, while there are fewer than 4 (the card from Today's facts row)
-    const pw = planWeekTile(data.kitchen, data.links);
-    $('wkFacts').hidden = !pw;
-    setHTML($('wkFacts'), pw ? `<div class="tiles">${pw}</div>` : '');
 
     // The Oracle: this week's question, on top
     renderOracleCard(w);
