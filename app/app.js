@@ -65,6 +65,7 @@
       'play': '<path d="M8.5 5.5v13l10.5-6.5z" fill="currentColor"/>',
       'pause': '<rect x="6" y="5" width="4" height="14" rx="1.25" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1.25" fill="currentColor" stroke="none"/>',
       'battery': '<rect x="2.5" y="7.5" width="16.5" height="9" rx="2.5"/><path d="M21.5 10.5v3"/>',
+      'bell': '<path d="M6 14.5V9.5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 19h4"/>',
     // kit:end
   };
   const SVG_KIT = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"';
@@ -2651,6 +2652,7 @@
   };
   cover = self.MorningCover.make(help);
   more = self.MorningMore.make(help);
+  self.MorningWake.make(help);
   render();
   load();
   energyGet();

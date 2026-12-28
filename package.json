@@ -21,6 +21,7 @@
     "restless-check": "node scripts/restless-check.mjs",
     "cover-check": "node scripts/cover-check.mjs",
     "sw-check": "node scripts/sw-check.mjs",
+    "wake-check": "node scripts/wake-check.mjs",
     "icons-check": "node scripts/icons-check.mjs",
     "icons-baseline": "node scripts/icons-baseline.mjs"
   },

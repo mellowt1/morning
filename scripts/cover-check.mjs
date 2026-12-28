@@ -105,7 +105,7 @@ await browserPart(async () => {
       for (const k in all) if (!out[k] || all[k] < out[k][0]) out[k] = [Math.round(all[k] * 10) / 10, hue];
     }
     return out;
-  }, [readFileSync(new URL('../app/cover.js', import.meta.url), 'utf8')]);
+  }, [['quotes', 'cover'].map((f) => readFileSync(new URL(`../app/${f}.js`, import.meta.url), 'utf8')).join('\n')]);
   check(Object.values(low).every(([x]) => x >= 4.5), 'every sleeve colour reads at 4.5:1 (lowest and its hue): ' + JSON.stringify(low));
   await page.close();
 });

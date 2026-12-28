@@ -13,17 +13,7 @@
   /* Pure: 5 -> "five", 23 -> "23". */
   const words = (n) => NUMBER[n] || String(n);
 
-  /* Pure: "Lovely Day - 2012 Remaster (feat. X)" reads "Lovely Day". */
-  function shortTitle(t) {
-    const s = String(t || '')
-      .replace(/\s*[([](?:feat|ft|with)\b[^)\]]*[)\]]/gi, '')
-      .replace(/\s*[([][^)\]]*\b(?:remaster(?:ed)?|version|edit|mono|stereo)\b[^)\]]*[)\]]/gi, '')
-      .replace(/\s+-\s+[^-]*\b(?:remaster(?:ed)?|version|edit|mono|stereo|live)\b.*$/i, '').trim();
-    return s || String(t || '');
-  }
-
-  /* Pure: the day's quote: the list in order, one a day, so it comes back only after the whole list. */
-  const quoteOf = (list, date) => list[Math.floor(Date.parse(date + 'T00:00:00Z') / 864e5) % list.length];
+  const { shortTitle, quoteOf } = root.MorningLines; // quotes.js
 
   /* Pure: what went well yesterday, { text, fig, line } or null: the whole sentence, and the same thing as a
    * figure in a ring with the rest beside it (no fig = a tick). h: ok, ymd, addDays. */
@@ -121,6 +111,8 @@
     }
     const cover = () => { history.replaceState(null, '', location.pathname + location.search); show(); };
     addEventListener('hashchange', () => { show(); h.render(); });
+    // A tap on the notification while Morning is open (sw.js).
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'cover') { cover(); h.render(); scrollTo(0, 0); } });
     each('.js-cover', (b) => b.addEventListener('click', () => { cover(); h.render(); scrollTo(0, 0); }));
 
     /* ---------- The colour of the day ---------- */

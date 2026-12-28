@@ -19,6 +19,7 @@ const FILES = [
   './more.css',
   './more.js',
   './quotes.js',
+  './wake.js',
   './arsenal.js',
   './fonts/instrument-sans.woff2',
   './pics/hero.jpg',
@@ -49,6 +50,9 @@ const FILES = [
   './skills/', './skills/skills.css', './skills/skills.js',
 ];
 const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com$/;
+
+// The day's quote for the notification, the same one as on the cover.
+importScripts('./quotes.js?' + CACHE);
 
 self.addEventListener('install', (e) => {
   // Every file is fetched with the cache name as a query so neither the browser nor the GitHub Pages
@@ -184,4 +188,27 @@ self.addEventListener('fetch', (e) => {
       return hit || fetching;
     })
   );
+});
+
+/* ---------- The notification at 7:30 (paul-hub src/wake.js) ---------- */
+// The push says which song it is; the quote is the day's own, from quotes.js. Whatever comes in, something
+// is shown: a browser stops sending to a page that stays silent.
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data.json() || {}; } catch (err) { /* the quote alone */ }
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? d.date : new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
+  const [quote] = self.MorningLines.quoteOf(self.MorningQuotes, date);
+  const song = d.song && d.song.title ? `\n${self.MorningLines.shortTitle(d.song.title)}, ${d.song.artist}` : '';
+  e.waitUntil(self.registration.showNotification('Start the day', { body: `“${quote}”${song}`, icon: './icons/icon-192.png?v=2', tag: 'wake' }));
+});
+
+// A tap opens the cover, where Start the day is.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const open = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).find((c) => c.url.split(/[?#]/)[0].replace(/index\.html$/, '') === self.registration.scope);
+    if (!open) return self.clients.openWindow(self.registration.scope);
+    open.postMessage({ type: 'cover' });
+    return open.focus();
+  })());
 });

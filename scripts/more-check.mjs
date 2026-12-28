@@ -15,6 +15,7 @@ const same = (got, want, what) => check(got === want, `${what}: ${got}${got === 
 
 /* ---------- The words, without a page ---------- */
 globalThis.self = globalThis;
+await import('../app/quotes.js');
 await import('../app/cover.js');
 await import('../app/more.js');
 const M = globalThis.MorningMore;

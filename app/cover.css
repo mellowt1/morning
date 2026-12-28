@@ -34,6 +34,12 @@ html:has(#cover:not([hidden])), html:has(#cover:not([hidden])) body { background
 .cv-hi span { display: block; font-size: 16px; line-height: 21px; font-weight: 500; }
 .cv-stale { font-size: 15px; font-weight: 500; }
 .cv-more { margin-left: auto; display: grid; place-items: center; height: 44px; padding: 0 22px; border-radius: 22px; background: var(--sl-soft); font-size: 17px; font-weight: 600; text-decoration: none; }
+.cv-bell { margin-left: auto; display: flex; align-items: center; gap: 8px; height: 44px; min-width: 44px; padding: 0 11px; border: 0; border-radius: 22px; background: var(--sl-soft); color: inherit; font: inherit; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+.cv-bell svg { flex: none; }
+.cv-bell[data-state="on"] svg, .cv-bell[data-state="ok"] svg { fill: currentColor; }
+.cv-bell span { padding-right: 7px; }
+.cv-bell[hidden], .cv-bell span[hidden] { display: none; }
+.cv-bell:not([hidden]) + .cv-more { margin-left: 0; }
 
 .cv-main { flex: 1; width: 100%; max-width: 1300px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: clamp(40px, 6vw, 88px); align-items: center; }
 .cv-song { justify-self: end; width: min(480px, 54vh, 100%); }
@@ -83,9 +89,9 @@ html:has(#cover:not([hidden])), html:has(#cover:not([hidden])) body { background
 .cv-lines a { text-decoration: none; }
 .cv-lines a:hover .cv-fl { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
-.cv-more, .cv-play, .mp-play, .mp-open, .bar-apps a, .hero-btn, .st-back { transition: transform .15s ease-out, opacity .15s ease-out; -webkit-tap-highlight-color: transparent; }
-.cv-more:hover, .cv-play:hover { opacity: .88; }
-.cv-more:active, .cv-play:active, .mp-play:active, .bar-apps a:active, .hero-btn:active, .st-back:active { transform: scale(.96); }
+.cv-more, .cv-bell, .cv-play, .mp-play, .mp-open, .bar-apps a, .hero-btn, .st-back { transition: transform .15s ease-out, opacity .15s ease-out; -webkit-tap-highlight-color: transparent; }
+.cv-more:hover, .cv-bell:hover, .cv-play:hover { opacity: .88; }
+.cv-more:active, .cv-bell:active, .cv-play:active, .mp-play:active, .bar-apps a:active, .hero-btn:active, .st-back:active { transform: scale(.96); }
 .cover :focus-visible { outline: 3px solid var(--sl-ink); outline-offset: 3px; }
 
 /* A low screen (a laptop): the same page, a little tighter, so it never scrolls. */
@@ -105,7 +111,12 @@ html:has(#cover:not([hidden])), html:has(#cover:not([hidden])) body { background
   .cover { padding: max(20px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left)); }
   .g1 { width: 150%; left: -40%; height: 110%; bottom: -55%; }
   .g2 { width: 150%; right: -50%; height: 110%; top: -55%; }
-  .cv-hi { font-size: 19px; line-height: 24px; }
+  .cv-hi { font-size: clamp(16px, 4.6vw, 19px); line-height: 24px; white-space: nowrap; }
+  /* The bell alone; while it says something, it has the row to itself. */
+  .cv-bell[data-state="off"] span { display: none; }
+  .cv-top:has(.cv-bell:not([data-state="off"], [data-state="on"], [hidden])) .cv-hi { display: none; }
+  .cv-top { gap: 8px; }
+  .cv-more { padding: 0 16px; }
   .cv-hi span { font-size: 15px; line-height: 20px; }
   .cv-main { display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
   .cv-song { justify-self: auto; width: 100%; margin-top: 20px; }
@@ -137,5 +148,5 @@ html:has(#cover:not([hidden])), html:has(#cover:not([hidden])) body { background
 }
 @media (prefers-reduced-motion: reduce) {
   .orb, .cv-quote blockquote span, .cover[data-play="on"] .cv-quote blockquote span, .cv-arc { animation: none; }
-  .bl, .cv-art, .cover, .cv-more, .cv-play, .mp-play, .mp-open, .bar-apps a, .hero-btn, .st-back { transition: none; }
+  .bl, .cv-art, .cover, .cv-more, .cv-bell, .cv-play, .mp-play, .mp-open, .bar-apps a, .hero-btn, .st-back { transition: none; }
 }

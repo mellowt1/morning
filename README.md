@@ -92,6 +92,7 @@ npm run skills-check           # the Skills page against a mocked /api/skills th
 npm run soundtrack-check       # Play under the dial and "Music for this?" against a mocked hub, PC and phone
 npm run restless-check         # Restless?, the restless/ page and Spare energy this week against a mocked hub, PC and phone
 npm run sw-check               # the service worker with two versions served locally: one set per load, the open tab's reload, the start without signal (needs no serve)
+npm run wake-check             # the bell on the cover and the notification of 7:30 (app/wake.js, app/sw.js, paul-hub src/wake.js)
 npm run icons                  # redraws app/icons/: the record that rises like the sun
 ```
 
