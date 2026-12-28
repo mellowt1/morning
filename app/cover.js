@@ -246,6 +246,7 @@
         const title = shortTitle(s.title), off = state === 'off';
         each('.js-title', (n) => setText(n, title));
         each('.js-artist', (n) => setText(n, s.artist));
+        if (s.fresh) setText($('cvArtist'), s.artist + ' · New to you'); // not in his library yet
         $('cvLink').href = s.url;
         $('cvLink').setAttribute('aria-label', `${title} by ${s.artist}, in Spotify`);
         each('.js-play', (b) => {

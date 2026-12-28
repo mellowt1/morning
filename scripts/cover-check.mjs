@@ -147,6 +147,8 @@ await browserPart(async () => {
   const t = await open({ play: { ok: false, why: 'premium' } });
   await t.page.click('#cvPlay'); await t.page.waitForTimeout(200); const v = await t.see();
   check(v.state === 'off' && /Premium/.test(v.say), 'a refused play says why'); await t.ctx.close();
+  const f = await open({ s: { date: '2026-12-22', song: song({ fresh: true }) } });
+  check((await f.see()).artist === 'Bill Withers · New to you', 'a song he does not have yet says so'); await f.ctx.close();
 });
 await browserPart(async () => {
   const t = await open({ hash: '#more' });

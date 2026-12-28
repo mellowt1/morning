@@ -1,23 +1,30 @@
-/* The cover's quotes, one a day in this order (cover.js). Each was found under its author or book on
- * Wikiquote (2026-12-22); add only lines checked the same way, never one
- * "attributed to" somebody. Only lines that get a day going (Paul, 2026-12-28): twelve quieter ones left. */
+/* The cover's quotes, one a day in this order (cover.js). What they are about is Paul's own line (2026-12-28):
+ * success is the only revenge. Reach the goal, and whoever looked down on you has nothing left to say. Add only
+ * lines in that spirit, found under their author, book or film on Wikiquote or in a sourced article (not lines
+ * that are only "attributed to" somebody). */
 self.MorningQuotes = [
-  ['To affect the quality of the day, that is the highest of arts.', 'Henry David Thoreau'],
-  ['I am larger, better than I thought.', 'Walt Whitman'],
-  ['’Tis not too late to seek a newer world.', 'Alfred, Lord Tennyson'],
-  ['Hitch your wagon to a star.', 'Ralph Waldo Emerson'],
-  ['Tomorrow is a new day with no mistakes in it yet.', 'L. M. Montgomery'],
-  ['They can because they think they can.', 'Virgil'],
-  ['The world is so full of a number of things, I’m sure we should all be as happy as kings.', 'Robert Louis Stevenson'],
-  ['Begin at once to live, and count each separate day as a separate life.', 'Seneca'],
   ['I am the master of my fate: I am the captain of my soul.', 'William Ernest Henley'],
-  ['He who has begun has half done.', 'Horace'],
-  ['Only that day dawns to which we are awake.', 'Henry David Thoreau'],
-  ['No bird soars too high, if he soars with his own wings.', 'William Blake'],
-  ['I am not afraid of storms, for I am learning how to sail my ship.', 'Louisa May Alcott'],
-  ['Come forth into the light of things.', 'William Wordsworth'],
-  ['Fortune favours the bold.', 'Virgil'],
-  ['Far and away the best prize that life has to offer is the chance to work hard at work worth doing.', 'Theodore Roosevelt'],
+  ['Be not afraid of greatness.', 'William Shakespeare'],
+  ['I can’t accept not trying.', 'Michael Jordan'],
   ['To strive, to seek, to find, and not to yield.', 'Alfred, Lord Tennyson'],
-  ['Let us, then, be up and doing, with a heart for any fate.', 'Henry Wadsworth Longfellow'],
+  ['Fortune favours the bold.', 'Virgil'],
+  ['The reward of a thing well done is to have done it.', 'Ralph Waldo Emerson'],
+  ['He who has begun has half done.', 'Horace'],
+  ['Success is the only revenge.', 'Paul'],
+  ['Everything I’m not made me everything I am.', 'Kanye West'],
+  ['It is not the critic who counts.', 'Theodore Roosevelt'],
+  ['I’ve failed over and over and over again in my life. And that is why I succeed.', 'Michael Jordan'],
+  ['The best revenge is massive success.', 'Joe E. Lewis, and after him Frank Sinatra'],
+  ['But still, like air, I’ll rise.', 'Maya Angelou'],
+  ['The great pleasure in life is doing what people say you cannot do.', 'Walter Bagehot'],
+  ['My head is bloody, but unbowed.', 'William Ernest Henley'],
+  ['I came, I saw, I conquered.', 'Julius Caesar'],
+  ['If there is no struggle there is no progress.', 'Frederick Douglass'],
+  ['I am the greatest! I said that even before I knew I was.', 'Muhammad Ali'],
+  ['It’s about how hard you can get hit and keep moving forward.', 'Rocky Balboa'],
+  ['Living well is the best revenge.', 'George Herbert'],
+  ['What does not kill me, makes me stronger.', 'Friedrich Nietzsche'],
+  ['They can because they think they can.', 'Virgil'],
+  ['The harder the conflict, the more glorious the triumph.', 'Thomas Paine'],
+  ['The brick walls are there to give us a chance to show how badly we want something.', 'Randy Pausch'],
 ];

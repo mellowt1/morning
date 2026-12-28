@@ -2,7 +2,7 @@
 
 Since 28 December 2026 it is two screens, after two apps Paul picked.
 
-**The cover** (after Apple Music; `app/cover.js`, `app/cover.css`): what Morning opens on, there to put Paul in a good mood. Today's song on its sleeve with one big button, Start the day; the whole screen in the sleeve's own colour, worked out in the browser; a quote (`app/quotes.js`); what went well yesterday and one nice thing ahead. No tasks, no news. The song comes from paul-hub (`src/song.js`): one a day, only from the hype songs in his own library.
+**The cover** (after Apple Music; `app/cover.js`, `app/cover.css`): what Morning opens on, there to put Paul in a good mood. Today's song on its sleeve with one big button, Start the day; the whole screen in the sleeve's own colour, worked out in the browser; a quote (`app/quotes.js`, all about Paul's line: success is the only revenge); what went well yesterday and one nice thing ahead. No tasks, no news. The song comes from paul-hub (`src/song.js`): one a day, only hype songs from his own library, and every third day one that is new to him ("New to you").
 
 **Behind More** (after Espresso by The Economist; `app/more.js`, `app/more.css`): the day in one line with a picture, then up to six cards that each say one thing: to-dos with the calendar, Arsenal, Waiting on, home, a letter or the skills, projects. A card opens a page of its own; the address is the page (`#more/todo`), so Back works. On Sundays the week has a button of its own. The song, the apps and three clocks sit along the bottom. Lists are read only; what has buttons (Waiting on's Add, Parked, Time to decide, the week) is plain DOM in `index.html` under its page (`data-for`), filled by `app/app.js`.
 
