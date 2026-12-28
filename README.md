@@ -92,7 +92,7 @@ npm run skills-check           # the Skills page against a mocked /api/skills th
 npm run soundtrack-check       # Play under the dial and "Music for this?" against a mocked hub, PC and phone
 npm run restless-check         # Restless?, the restless/ page and Spare energy this week against a mocked hub, PC and phone
 npm run sw-check               # the service worker with two versions served locally: one set per load, the open tab's reload, the start without signal (needs no serve)
-npm run icons                  # redraws app/icons/ from the sunrise mark
+npm run icons                  # redraws app/icons/: the record that rises like the sun
 ```
 
 On localhost the page talks to `http://localhost:8787` and skips the service worker (add `&sw=1` to test it). Add `&api=https://...` to point it at another Worker. Add `&on=energy,dread` to switch features from `OFF` back on for that visit (localhost only); the checks of those features do.
