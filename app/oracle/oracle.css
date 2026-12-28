@@ -17,6 +17,8 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--ground); color: var(--ink); }
 body { font-family: 'Barlow', system-ui, sans-serif; -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
+/* Behind the iPhone's clock, which is always white in the app: a dark strip, also over the full screen parts. */
+body::before { content: ''; position: fixed; z-index: 100; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--ink); }
 [hidden] { display: none !important; }
 ::selection { background: color-mix(in srgb, var(--accent-text) 32%, transparent); color: var(--ink); }
 a { color: inherit; }

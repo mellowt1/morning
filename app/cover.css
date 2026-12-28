@@ -108,7 +108,8 @@ html:has(#cover:not([hidden])), html:has(#cover:not([hidden])) body { background
   .cv-ring b[data-n="5"] { font-size: 16px; }
 }
 @media (max-width: 899px) {
-  .cover { padding: max(20px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left)); }
+  /* In the app on the iPhone the cover runs on behind the clock and the battery (black-translucent). */
+  .cover { padding: max(20px, calc(12px + env(safe-area-inset-top))) max(28px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left)); }
   .g1 { width: 150%; left: -40%; height: 110%; bottom: -55%; }
   .g2 { width: 150%; right: -50%; height: 110%; top: -55%; }
   .cv-hi { font-size: clamp(16px, 4.6vw, 19px); line-height: 24px; white-space: nowrap; }
@@ -147,6 +148,8 @@ html:has(#cover:not([hidden])), html:has(#cover:not([hidden])) body { background
   .cv-ring b[data-n="1"], .cv-ring b[data-n="2"] { font-size: 24px; }
   .cv-ring b[data-n="5"] { font-size: 13px; }
 }
+/* An installed app on the iPhone counts 100dvh without the strip of the clock; 100lvh is the whole screen. */
+@media (display-mode: standalone) and (max-width: 899px) { html, body, .cover, .mo { min-height: 100lvh; } }
 @media (prefers-reduced-motion: reduce) {
   .orb, .cv-quote blockquote span, .cover[data-play="on"] .cv-quote blockquote span, .cv-arc { animation: none; }
   .bl, .cv-art, .cover, .cv-more, .cv-bell, .cv-play, .mp-play, .mp-open, .bar-apps a, .hero-btn, .st-back { transition: none; }
