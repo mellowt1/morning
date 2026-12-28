@@ -25,34 +25,37 @@
   /* Pure: the day's quote: the list in order, one a day, so it comes back only after the whole list. */
   const quoteOf = (list, date) => list[Math.floor(Date.parse(date + 'T00:00:00Z') / 864e5) % list.length];
 
-  /* Pure: what went well yesterday, or ''. h: ok, ymd, addDays. */
+  /* Pure: what went well yesterday, { text, fig, line } or null: the whole sentence, and the same thing as a
+   * figure in a ring with the rest beside it (no fig = a tick). h: ok, ymd, addDays. */
   function winOf(data, arsenal, now, h) {
-    if (!data) return '';
+    if (!data) return null;
     const yesterday = h.addDays(h.ymd(now), -1);
     const l = h.ok(data.lift) ? data.lift.last : null;
-    if (l && l.date === yesterday && l.volume > 0) return `You lifted ${l.volume.toLocaleString('en-GB')} kg yesterday`;
+    if (l && l.date === yesterday && l.volume > 0) { const text = `You lifted ${l.volume.toLocaleString('en-GB')} kg yesterday`; return { text, fig: '', line: text }; }
     const y = h.ok(data.todos) ? data.todos.yesterday : null;
-    if (y && y.count > 0) return `You finished ${words(y.count)} thing${y.count === 1 ? '' : 's'} yesterday`;
+    if (y && y.count > 0) return { text: `You finished ${words(y.count)} thing${y.count === 1 ? '' : 's'} yesterday`, fig: String(y.count), line: `thing${y.count === 1 ? '' : 's'} finished yesterday` };
     const a = h.ok(arsenal) ? arsenal.last : null;
-    if (a && a.result === 'Won' && h.ymd(Date.parse(a.kickoff)) === yesterday) return `Arsenal beat ${a.opponent} ${a.us}–${a.them} yesterday`;
-    return '';
+    if (a && a.result === 'Won' && h.ymd(Date.parse(a.kickoff)) === yesterday) { const text = `Arsenal beat ${a.opponent} ${a.us}–${a.them} yesterday`; return { text, fig: '', line: text }; }
+    return null;
   }
 
-  /* Pure: the first nice thing ahead within a week, { text, go } or null: the match or a night out.
+  /* Pure: the first nice thing ahead within a week, { text, go, fig, line, near } or null: the match or a
+   * night out. fig is the day for in the ring, near (0 to 1) how much of the ring is closed: full on the day.
    * h also: hm, dayWord (more.js: "tonight", "tomorrow", "on Wednesday"). */
   function aheadOf(data, arsenal, now, h) {
     const today = h.ymd(now), edge = h.addDays(today, 6), out = [];
+    const soon = (d) => { const n = Math.round((Date.parse(d) - Date.parse(today)) / 864e5); return { fig: n ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }) : 'Today', near: (7 - n) / 7 }; };
     const n = h.ok(arsenal) ? arsenal.next : null;
     if (n) {
       const k = Date.parse(n.kickoff), d = h.ymd(k);
-      if (n.live || (k <= now.valueOf() && now.valueOf() - k < 9e6)) return { text: 'Arsenal are playing now', go: 'arsenal' };
-      if (d <= edge && k > now.valueOf()) out.push({ at: d + h.hm(k), text: `Arsenal play ${h.dayWord(d, today, h.hm(k))}, ${h.hm(k)}`, go: 'arsenal' });
+      if (n.live || (k <= now.valueOf() && now.valueOf() - k < 9e6)) return { text: 'Arsenal are playing now', go: 'arsenal', fig: 'Now', near: 1, line: `Arsenal play ${n.opponent}` };
+      if (d <= edge && k > now.valueOf()) out.push({ at: d + h.hm(k), text: `Arsenal play ${h.dayWord(d, today, h.hm(k))}, ${h.hm(k)}`, go: 'arsenal', line: `Arsenal play ${n.opponent}, ${h.hm(k)}`, ...soon(d) });
     }
     const away = data && h.ok(data.dinner) && Array.isArray(data.dinner.away) ? data.dinner.away : [];
     for (const x of away) {
       if (!x || !(x.date >= today && x.date <= edge) || (x.date === today && x.start && h.hm(now) >= x.start)) continue;
       const place = String(x.title || '').split(/\s+[-–—:]\s+/)[0].trim();
-      out.push({ at: x.date + (x.start || '18:00'), text: `Dinner${place ? ' at ' + place : ' out'} ${h.dayWord(x.date, today, x.start || '18:00')}${x.start ? ', ' + x.start : ''}`, go: 'home' });
+      out.push({ at: x.date + (x.start || '18:00'), text: `Dinner${place ? ' at ' + place : ' out'} ${h.dayWord(x.date, today, x.start || '18:00')}${x.start ? ', ' + x.start : ''}`, go: 'home', line: `Dinner${place ? ' at ' + place : ' out'}${x.start ? ', ' + x.start : ''}`, ...soon(x.date) });
     }
     return out.sort((a, b) => (a.at < b.at ? -1 : 1))[0] || null;
   }
@@ -84,6 +87,15 @@
     const page = { dark: ok(0.27, 0.085, hue), accent: ok(0.84, 0.1, hue), tint: ok(0.9, 0.035, hue) };
     if (hue >= 30 && hue <= 125) return { ...page, ink: ok(0.23, 0.07, hue), paper: ok(0.985, 0.015, hue), soft: 'rgba(30,14,0,.2)', ground: ok(0.83, 0.155, hue + 22), x: ok(0.9, 0.13, hue + 38), y: ok(0.76, 0.175, hue - 8) };
     return { ...page, ink: '#FFFFFF', paper: ok(0.3, 0.14, hue), soft: 'rgba(255,255,255,.32)', ground: ok(0.44, 0.22, hue - 18), x: ok(0.53, 0.21, hue - 38), y: ok(0.55, 0.24, hue + 48) };
+  }
+
+  /* A fact as a ring that closes, with a figure, a day or a tick in it, and its line beside it. */
+  const RING = 2 * Math.PI * 27;
+  function factHTML(f, h, i) {
+    const tag = f.go ? 'a' : 'p';
+    return `<${tag} class="cv-fact"${f.go ? ` href="#more/${f.go}"` : ''} aria-label="${h.esc(f.text)}"${f.go ? '' : ' role="img"'} style="--i:${i};--gap:${(RING * (1 - (f.near === undefined ? 1 : f.near))).toFixed(1)}">` +
+      `<span class="cv-ring" aria-hidden="true"><svg data-art viewBox="0 0 60 60"><circle cx="30" cy="30" r="27"/><circle class="cv-arc" cx="30" cy="30" r="27"/></svg>${f.fig ? `<b data-n="${f.fig.length}">${h.esc(f.fig)}</b>` : h.kit('check', 28)}</span>` +
+      `<span class="cv-fl" aria-hidden="true">${h.esc(f.line)}</span></${tag}>`;
   }
 
   const clock = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -279,11 +291,12 @@
       setText($('cvStale'), stale || '');
       renderSong();
       const [line, who] = quoteOf(root.MorningQuotes, d);
-      setText($('cvQuote'), line);
-      $('cvQuote').dataset.long = line.length > 45 ? 1 : 0;
+      // Each word is its own box, so they can come up one after the other.
+      h.setHTML($('cvQuote'), line.split(' ').map((w, i) => `<span style="--i:${i}">${h.esc(w)}</span>`).join(' '));
+      $('cvQuote').dataset.size = line.length <= 32 ? 'xl' : line.length <= 58 ? 'l' : 'm';
       setText($('cvWho'), who);
       const win = winOf(data, arsenal, now, h), ahead = aheadOf(data, arsenal, now, h);
-      h.setHTML($('cvLines'), (win ? `<p>${h.esc(win)}</p>` : '') + (ahead ? `<a href="#more/${ahead.go}">${h.esc(ahead.text)}</a>` : ''));
+      h.setHTML($('cvLines'), [win, ahead].filter(Boolean).map((f, i) => factHTML(f, h, i)).join(''));
     }
 
     /* Does it still play? One look at the hub, on opening and on return, while the song is on or the

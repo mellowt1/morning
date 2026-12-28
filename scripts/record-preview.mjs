@@ -1,5 +1,5 @@
-// Try the cover on this PC before the hub has Today's song: the page from this folder, Paul's own data
-// from the live hub (read only: nothing is written there), and a made-up answer for the song, no sound.
+// Try the cover on this PC before it goes live: the page from this folder, Paul's own data and song from the
+// live hub (read only: nothing is written there). Play only looks like playing, there is no sound.
 //   node scripts/record-preview.mjs   then open the address with ?c=<code>
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
@@ -20,6 +20,8 @@ createServer(async (req, res) => {
     if (p[3] === 'pause') { on = 0; return send({ ok: true }); }
     if (p[3] === 'now') return send({ playing: left > 0, left });
     if (p[3] === 'end') { if (left > 2500) return send({ ended: false, left }); on = 0; return send({ ended: true }); }
+    const real = await fetch(HUB + req.url, { signal: AbortSignal.timeout(11000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (real && real.song) return send(real);
     return send({ date, song: { uri: 'spotify:track:0000000000000000000001', title: 'Lovely Day', artist: 'Bill Withers', cover: null, url: 'https://open.spotify.com/search/Lovely%20Day%20Bill%20Withers', ms: MS } });
   }
   if (req.method !== 'GET') return send({ error: 'preview: nothing is saved' }, 503);

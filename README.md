@@ -6,7 +6,7 @@ Since 28 December 2026 it is two screens, after two apps Paul picked.
 
 **Behind More** (after Espresso by The Economist; `app/more.js`, `app/more.css`): the day in one line with a picture, then up to six cards that each say one thing: to-dos with the calendar, Arsenal, Waiting on, home, a letter or the skills, projects. A card opens a page of its own; the address is the page (`#more/todo`), so Back works. On Sundays the week has a button of its own. The song, the apps and three clocks sit along the bottom. Lists are read only; what has buttons (Waiting on's Add, Parked, Time to decide, the week) is plain DOM in `index.html` under its page (`data-for`), filled by `app/app.js`.
 
-**What moves, and only this:** the cover's colour drifts while the song plays, and a card's picture grows a little under the mouse. With Reduce Motion on, both hold still.
+**What moves, and only this:** the cover's colour drifts while the song plays, the quote comes up word by word on opening (and lights up once when the song starts), the two rings under it close once, and a card's picture grows a little under the mouse. With Reduce Motion on, all of it holds still.
 
 **No personal data lives in this repo.** The page ships empty and loads everything from the `paul-hub` Worker using the code in the link, so the repo can be public.
 

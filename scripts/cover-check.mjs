@@ -63,11 +63,11 @@ async function open({ d = data(), s = { date: '2026-12-22', song: song() }, play
     const r = (id) => document.getElementById(id).getBoundingClientRect();
     return { cover: !document.getElementById('cover').hidden, app: !document.getElementById('app').hidden, hi: v('cvHi'), date: v('cvDate'), title: v('cvTitle'), artist: v('cvArtist'),
       word: v('cvPlayWord'), label: document.getElementById('cvPlay').getAttribute('aria-label'), state: document.getElementById('cover').dataset.play,
-      quote: v('cvQuote'), who: v('cvWho'), lines: (v('cvLines') || '').split('\n').filter(Boolean), go: [...document.querySelectorAll('#cvLines a')].map((a) => a.getAttribute('href')).join(),
+      quote: v('cvQuote'), who: v('cvWho'), lines: [...document.querySelectorAll('.cv-fact')].map((e) => e.getAttribute('aria-label')), rings: [...document.querySelectorAll('.cv-ring')].map((e) => e.textContent.trim() || 'tick'), go: [...document.querySelectorAll('#cvLines a')].map((a) => a.getAttribute('href')).join(),
       connect: v('cvConnect'), say: v('cvSay'), stale: v('cvStale'), at: v('cvNow'), left: v('cvLeft'), moves: getComputedStyle(document.querySelector('.orb')).animationPlayState + ' ' + getComputedStyle(document.querySelector('.orb')).animationName,
       playH: r('cvPlay').height, playSeen: r('cvPlay').bottom <= innerHeight, wide: document.documentElement.scrollWidth > innerWidth, tall: document.documentElement.scrollHeight > innerHeight + 1 };
   });
-  t.shot = (name) => page.screenshot({ path: fileURLToPath(new URL(name + '.png', OUT)) });
+  t.shot = (name) => page.screenshot({ animations: 'disabled', path: fileURLToPath(new URL(name + '.png', OUT)) });
   return t;
 }
 
@@ -78,9 +78,9 @@ async function open({ d = data(), s = { date: '2026-12-22', song: song() }, play
   const h = { ok: (x) => !!x && !x.error, ymd: (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' }), hm: (d) => new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }),
     addDays: (d, k) => new Date(Date.parse(d) + k * 864e5).toISOString().slice(0, 10), dayWord: (d, today) => (d === today ? 'today' : 'on another day') };
   const now = new Date('2026-12-22T08:00:00+01:00');
-  check(C.winOf({ lift: { last: { date: '2026-12-21', volume: 8200 } }, todos: { yesterday: { count: 5 } } }, null, now, h) === 'You lifted 8,200 kg yesterday', 'the win: a workout first');
-  check(C.winOf({ todos: { yesterday: { count: 1 } } }, null, now, h) === 'You finished one thing yesterday', 'the win: one thing');
-  check(C.winOf({ lift: { error: 'x' }, todos: { error: 'x' } }, null, now, h) === '', 'the win: nothing known, nothing said');
+  check(C.winOf({ lift: { last: { date: '2026-12-21', volume: 8200 } }, todos: { yesterday: { count: 5 } } }, null, now, h).text === 'You lifted 8,200 kg yesterday', 'the win: a workout first');
+  check(C.winOf({ todos: { yesterday: { count: 1 } } }, null, now, h).text === 'You finished one thing yesterday', 'the win: one thing');
+  check(C.winOf({ lift: { error: 'x' }, todos: { error: 'x' } }, null, now, h) === null, 'the win: nothing known, nothing said');
   const match = (kickoff) => ({ next: { opponent: 'Fictional Rovers', home: true, kickoff } });
   check(C.aheadOf({}, match('2026-12-22T07:00:00+01:00'), now, h).text === 'Arsenal are playing now', 'ahead: during the match');
   check(C.aheadOf({}, match('2026-12-30T20:00:00+01:00'), now, h) === null, 'ahead: more than a week away says nothing');
@@ -114,6 +114,7 @@ await browserPart(async () => {
   check(v.cover && !v.app, 'Morning opens on the cover');
   check(v.title === 'Lovely Day' && v.artist === 'Bill Withers' && /^Good morning/.test(v.hi) && v.date === 'Tuesday 22 December', 'the song, the artist, the greeting and the date');
   check(v.lines.join(' | ') === 'You finished five things yesterday | Dinner at Cafe Made Up on Thursday, 19:30' && v.go === '#more/home', 'yesterday\'s win and what is coming up, no task, no news: ' + v.lines.join(' | '));
+  check(v.rings.join() === '5,Thu', 'a figure and a day in the rings: ' + v.rings);
   const quote = v.quote; check(!!v.quote && !!v.who, 'a quote and who said it: ' + v.quote);
   check(!v.wide && !v.tall && v.playH >= 44 && v.word === 'Start the day' && v.label === 'Start the day: play Lovely Day', 'fits 1440 x 900 without scrolling, one big button');
   check(/^paused/.test(v.moves), 'nothing moves until the song plays: ' + v.moves);
