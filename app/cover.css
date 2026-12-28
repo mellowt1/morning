@@ -118,9 +118,10 @@ html:has(#cover:not([hidden])), html:has(#cover:not([hidden])) body { background
   .cv-top { gap: 8px; }
   .cv-more { padding: 0 16px; }
   .cv-hi span { font-size: 15px; line-height: 20px; }
+  /* The sleeve takes the height the words leave, up to the full width, so the cover is one screen on any phone. */
   .cv-main { display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
-  .cv-song { justify-self: auto; width: 100%; margin-top: 20px; }
-  .cv-art { width: min(280px, 34dvh, 100%); margin: 0 auto; border-radius: 10px; }
+  .cv-song { justify-self: auto; flex: 1 0 auto; width: 100%; margin-top: 20px; }
+  .cv-art { flex: 1 0 150px; align-self: center; width: auto; max-width: 100%; max-height: min(calc(100vw - 56px), 480px); border-radius: 10px; }
   .cv-row { flex-wrap: wrap; margin-top: 18px; gap: 0; }
   .cv-names { flex: 0 0 100%; }
   .cv-names h1 { line-height: 27px; }
@@ -131,13 +132,13 @@ html:has(#cover:not([hidden])), html:has(#cover:not([hidden])) body { background
   .cv-names { order: 1; flex: none; margin-top: 18px; position: relative; z-index: 1; }
   .cv-bar { order: 2; margin-top: 14px; }
   .cv-times { order: 3; }
-  .cv-play { order: 4; align-self: flex-start; margin-top: 10px; height: 56px; border-radius: 28px; font-size: 18px; position: relative; z-index: 1; }
+  .cv-play { order: 4; align-self: stretch; justify-content: center; margin-top: 12px; height: 56px; border-radius: 28px; font-size: 18px; position: relative; z-index: 1; }
   .cv-say { order: 5; }
   .cv-side, .cover:has(#cvSong[hidden]) .cv-side { max-width: none; margin-top: auto; justify-self: auto; }
   .cover:has(#cvSong[hidden]) .cv-side { margin-bottom: auto; }
-  .cv-quote blockquote { font-size: 36px; line-height: 1.04; letter-spacing: -.03em; }
-  .cv-quote blockquote[data-size="xl"] { font-size: 46px; }
-  .cv-quote blockquote[data-size="m"] { font-size: 29px; }
+  .cv-quote blockquote { font-size: clamp(33px, 9.2vw, 46px); line-height: 1.04; letter-spacing: -.03em; }
+  .cv-quote blockquote[data-size="xl"] { font-size: clamp(42px, 11.8vw, 60px); }
+  .cv-quote blockquote[data-size="m"] { font-size: clamp(27px, 7.4vw, 38px); }
   .cv-quote figcaption { margin-top: 12px; font-size: 16px; }
   .cv-lines { margin-top: 16px; flex-wrap: nowrap; gap: 14px; }
   .cv-fact { flex: 1 1 0; min-width: 0; gap: 10px; font-size: 14px; line-height: 18px; }

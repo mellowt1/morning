@@ -2,7 +2,7 @@
 // playing and stopping, a reload while it plays, a new day, no song, offline, the colours of every sleeve.
 // Every value is made up; the real hub is never called.
 //   PORT=8143 npm run serve, then: APP=http://localhost:8143/morning/ npm run cover-check
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const CODE = 'abcdefgh23456789';
@@ -32,7 +32,7 @@ const Q = globalThis.MorningQuotes, longest = Q.reduce((m, q, i) => (q[0].length
 let dayN = Math.floor(Date.parse('2027-01-01') / 864e5); while (dayN % Q.length !== longest) dayN++;
 const LONGEST = new Date(dayN * 864e5).toISOString().slice(0, 10);
 check(new Set(Q.map((q) => q[0])).size === Q.length && Q.every((q) => q.length === 2 && q[0] && q[1]), Q.length + ' quotes, each once, each with a name');
-const browser = await chromium.launch();
+const browser = await (process.env.ENGINE === 'webkit' ? webkit : chromium).launch(); // ENGINE=webkit: the iPhone's
 async function open({ d = data(), s = { date: '2026-12-22', song: song() }, play = { ok: true }, at = '2026-12-22T08:00:00+01:00', hash = '', view = { width: 1440, height: 900 }, store, hub = true, motion = 'no-preference' } = {}) {
   const ctx = await browser.newContext({ viewport: view, storageState: store, reducedMotion: motion });
   const page = await ctx.newPage();
@@ -171,7 +171,7 @@ await browserPart(async () => {
   const t = await open({ hub: false }); const v = await t.see();
   check(v.cover && !v.title && !!v.stale && !t.errors.length, 'no hub: the quote, and it says so: ' + v.stale); await t.ctx.close();
 });
-for (const [name, view] of [['cover-laptop', { width: 1280, height: 720 }], ['cover-phone', { width: 390, height: 844 }], ['cover-tablet', { width: 900, height: 700 }]]) {
+for (const [name, view] of [['cover-laptop', { width: 1280, height: 720 }], ['cover-phone', { width: 390, height: 844 }], ['cover-tablet', { width: 900, height: 700 }], ['cover-16plus', { width: 430, height: 873 }], ['cover-16plus-safari', { width: 430, height: 745 }]]) {
   const t = await open({ view, at: LONGEST + 'T08:00:00+01:00', s: { date: LONGEST, song: song({ title: 'The Longest Possible Name for a Song About Mornings - 2012 Remaster', artist: 'Somebody With a Long Name, Another' }) }, d: data({ calendar: { events: [{ title: 'Dentist', start: LONGEST + 'T10:30:00+01:00', end: LONGEST + 'T11:00:00+01:00' }] }, arsenal: { last: { opponent: 'Fictional Rovers', us: 2, them: 0, result: 'Won', kickoff: LONGEST + 'T02:00:00Z' } }, intake: { recent: [{ id: 'r9', at: LONGEST + 'T03:00:00Z', summary: 'A letter from the bank' }] } }) }); const v = await t.see();
   check(!v.wide && v.title === 'The Longest Possible Name for a Song About Mornings', name + ': no sideways scroll, a tidy title');
   if (name !== 'cover-tablet') check(!v.tall, name + ': fits without scrolling');
