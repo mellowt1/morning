@@ -1,8 +1,12 @@
 # Morning
 
-One page for the daily review. At the top a greeting ("Good morning · Monday"), the date as 28.09 with a gold sun for its full stop, and one sentence about the day (what is on now or next, and sunrise or sunset when it is close). Then numbered cards: 01 the one task to start with (tap it to open the to-do app), 02 Today as an overview (tiles for dinner, bins, birthdays, countdowns and yesterday's wins, then today's events and the to-dos), 03 projects grouped by status, 04 Coming up from tomorrow, then Arsenal with the club crest. The Hague's clock sits in the header with Miami and Ecuador beside it (under it on the phone), each naming its day when it is not ours. One column on the phone, two on a tablet. On the PC (1100 px and up), which is where Paul reads it most, the page is the Focus layout (4 November 2026): Start with in big type with the energy dial beside its buttons, the next thing ("21:00 · in 3 h", the crest on an Arsenal match), then Today as a bullet list where each bullet is the green silhouette of the Hiscores skill the task trains (a dot without one). On the right the day's facts as small cards with their own icon and colour (dinner, a night out, bins, whose turn, birthdays, countdowns), then Coming up, one line per event. Everything else sits in a still row of chips along the bottom (the tray): Time to decide, Restless?, Music, Your turn, Waiting on, Read for you, Gym, Hiscores, Lately, Parked, Arsenal. A chip opens its card as a panel above the row; the chip again, Escape or a click outside closes it. Gym and Hiscores open their own pages. The week band and the header read-outs are gone; the app icons are icons only, with Network, Skills, Restless and Constellation as words beside them. One type scale: 13, 15, 18, 23, 34 and 56 px, with the date and the clock. It turns dark between sunset and sunrise in The Hague, worked out on the device (`app/sun.js`), before the first paint. The look is "Swiss Cards" (Geist, white cards on #EEEDE9, green #3F7D5C), approved on 24 September 2026; the motion is "Alive" with "Light", approved on 27 September 2026.
+Since 28 December 2026 it is two screens, after two apps Paul picked.
 
-**What moves, and only this:** the clock's changed digit rolls on the minute. The full stop climbs with the real sun and, while the sun is up, breathes warm light around the date (a phrase of three breaths, 15.9 s); in twilight it is a still ember; at night nothing glows. The next event today sends one ring from its dot every 8.1 s. The day's first open plays a one-second entrance, once per device per day. Rows that are new since the page was last hidden (or in the last 30 minutes on a screen left open) get a green tick; more than six marks none. With Reduce Motion on, all of it holds still.
+**The cover** (after Apple Music; `app/cover.js`, `app/cover.css`): what Morning opens on, there to put Paul in a good mood. Today's song on its sleeve with one big button, Start the day; the whole screen in the sleeve's own colour, worked out in the browser; a quote (`app/quotes.js`); what went well yesterday and one nice thing ahead. No tasks, no news. The song comes from paul-hub (`src/song.js`): one a day, only from the hype songs in his own library.
+
+**Behind More** (after Espresso by The Economist; `app/more.js`, `app/more.css`): the day in one line with a picture, then up to six cards that each say one thing: to-dos with the calendar, Arsenal, Waiting on, home, a letter or the skills, projects. A card opens a page of its own; the address is the page (`#more/todo`), so Back works. On Sundays the week has a button of its own. The song, the apps and three clocks sit along the bottom. Lists are read only; what has buttons (Waiting on's Add, Parked, Time to decide, the week) is plain DOM in `index.html` under its page (`data-for`), filled by `app/app.js`.
+
+**What moves, and only this:** the cover's colour drifts while the song plays, and a card's picture grows a little under the mouse. With Reduce Motion on, both hold still.
 
 **No personal data lives in this repo.** The page ships empty and loads everything from the `paul-hub` Worker using the code in the link, so the repo can be public.
 
@@ -16,7 +20,7 @@ The same code as the to-do app, so one code opens both. It is remembered after t
 
 ## On the iPhone
 
-Open the link in Safari, tap Share, then **Add to Home Screen**. It opens full screen like an app, with the sunrise icon. It works without signal: the last answer is kept on the phone and the footer says "As of 07:52. No connection, showing the last copy."
+Open the link in Safari, tap Share, then **Add to Home Screen**. It opens full screen like an app, with its own icon. It works without signal: the last answer is kept on the phone and the page says it is offline and from when the copy is.
 
 ## How it updates
 
@@ -29,8 +33,8 @@ Everything arrives in one answer from `GET /api/morning/:code` on `paul-hub` (th
 
 | Block | Source | Fresh |
 |---|---|---|
+| Today's song | paul-hub `src/song.js` (`/api/song/:code`): his Spotify, one a day, only the hype ones | once a day |
 | Projects | one line per project (status and next step) plus a folded Parked list. Read only: Claude Code sets it with `POST /api/admin/morning/projects`. Hidden until the first push | every open |
-| Sunrise and sunset | worked out on the device (`app/sun.js`); no request | always |
 | Start with, to-dos | the to-do list, Today, open items; the first one is shown large as "Start with" | every open |
 | Waiting on | the hub's `waiting` table (paul-hub `src/waiting.js`): a Chases due tile in Today, a card with the oldest five open items and Add (POST `/api/waiting/:code`), and on Sundays every open item with Answered and Snooze. Hidden until the hub sends the block | every open |
 | Energy and its music | the hub's level (paul-hub `src/energy.js`, `GET/POST /api/energy/:code`), shared with To-do and Day: the dial is the fourth read-out on the PC and sits on top of Start with on the phone; with a level on, Start with holds the hub's pick for it. Each answer also carries `play`, the level's first Spotify playlist (paul-hub `src/soundtrack.js`): Play under the dial is a `spotify:playlist:` link, so on the PC the Spotify desktop app opens, and the tap also sends `POST /api/soundtrack/:code/played` (from `dial`, keepalive, never in the way of the link). Every Play (here and in "Music for this?") also asks the hub to really start the playlist through Spotify's Web API (`POST /api/spotify/:code/play` with the uri and `kind`: `phone` on an iPhone, iPad or Android, else `computer`; paul-hub `src/spotify.js`), fire and forget. No level, or no playlist for it: no Play. Playlists are set up in To-do only | every minute and on return |
@@ -47,7 +51,6 @@ Everything arrives in one answer from `GET /api/morning/:code` on `paul-hub` (th
 | Tonight | the Kitchen app: today's dinner, plus "Mix the dough today" in tomato 3 days before a pizza night (1 day for gluten free). Read inside the Worker with the kitchen's own code, which never reaches this page. Hidden when nothing is planned | every open |
 | Bin day | Den Haag's huisvuilkalender for `BIN_ADDRESS` | 12 hours; left out if it can't be read |
 | Arsenal | ESPN's open JSON, all competitions (unofficial). ESPN refuses Cloudflare, so when the Worker's block fails the page asks ESPN itself (`app/arsenal.js`, same parsing as the Worker) | 1 hour, kept on the phone; "can't load" if ESPN is out of reach |
-| NOS | the top three headlines from the NOS news feed, each opens in a new tab | 30 minutes |
 
 The bike weather block was taken off the page on 24 September 2026 (work is two minutes away); the Worker still answers `weather`, but the page no longer reads it. Each block fails on its own; the rest of the page still shows.
 
@@ -57,7 +60,7 @@ Since 6 December 2026 some features are hidden from the page but kept: the hub s
 
 ## Views
 
-Since 7 December 2026 the page counts what gets opened, so the next review of the apps can see whether anything here is tapped: `open`, the tray's panels (`panel:<id>`), the fact cards (`card:<kind>`), the Sunday Week and Today switch (`week`, `today`), the Archived ledger (`sheet:ledger`) and links to other apps and the side pages (`link:<app>`). Names only, never what is on them. The counts wait in localStorage (`morning.views`) and go to paul-hub in one beacon when the page is hidden (`POST /api/views/:code`, paul-hub `src/views.js`). The list of names is in `app/app.js`, under the Views block.
+Since 7 December 2026 the page counts what gets opened, so the next review of the apps can see whether anything here is tapped: `open`, the pages behind More (`panel:<id>`), the Archived ledger (`sheet:ledger`) and links to other apps and the side pages (`link:<app>`). Names only, never what is on them. The counts wait in localStorage (`morning.views`) and go to paul-hub in one beacon when the page is hidden (`POST /api/views/:code`, paul-hub `src/views.js`). The list of names is in `app/app.js`, under the Views block.
 
 ## Secrets
 
@@ -79,10 +82,10 @@ Then deploy the Worker from the todo repo (`cd worker; npx wrangler deploy`) wit
 npm install
 cd ..\todo\worker; npx wrangler dev --persist-to C:\wd   # Worker on :8787, dev values only
 npm run serve                  # page on http://localhost:8080/morning/?c=<dev code>
-npm run shots                  # phone and laptop, light and dark, into verify-shots/
+npm run cover-check            # the cover: song, colours, play, reload, a new day, no hub
+npm run more-check             # behind More: the line of the day, the cards, every page, Back, parts that fail
+npm run parts-check            # Waiting on's Add, mail, Time to decide, the Oracle's line, what is off; one name runs one part
 npm run check-arsenal          # the page's own ESPN fallback, with the Worker mocked
-npm run extras-shots           # Start with, wins, birthdays, NOS, with the Worker mocked
-npm run tonight-shots          # the Tonight line from the kitchen, with the Worker mocked
 npm run sky-check              # the Constellation page against a mocked /api/sky, PC and phone
 npm run network-check          # the Network page against a mocked /api/network that keeps its own state, PC and phone
 npm run skills-check           # the Skills page against a mocked /api/skills that keeps its own state, PC and phone

@@ -19,7 +19,6 @@
   'use strict';
 
   const TZ = 'Europe/Amsterdam';
-  const ZONES = { here: TZ, miami: 'America/New_York', ecuador: 'America/Guayaquil' };
   const REFRESH = 10 * 60 * 1000;
   const CODE_RE = /^[a-z0-9]{16}$/;
 
@@ -57,14 +56,9 @@
    * kit(name, size) is one of them at the kit's stroke, 1.75 on its 24 grid, in the text's colour. */
   const KIT = {
     // kit:begin generated from kit-icons/icons.svg
-      'fork': '<path d="M5.35 5.4v4.275a2.375 2.375 0 0 0 4.75 0V5.4M7.725 12.05v9.025M7.725 5.4v3.8M17.7 5.4c-2.375 1.425-3.325 4.275-3.325 8.55H17.7M17.7 5.4v15.675"/>',
-      'bins': '<path d="M4.5 6h15M10 6V3.5h4V6M6.5 6l1 10.5h9l1-10.5"/><circle cx="9" cy="19" r="1.3"/><circle cx="15" cy="19" r="1.3"/>',
-      'cleaning': '<path d="M13.425 2.95l-2.375 8.55M6.775 11.5h9.5l1.425 8.075H5.35zM9.625 15.3v4.275M13.425 15.3v4.275M18.175 3.425l.475 1.425 1.425 .475-1.425 .475-.475 1.425-.475-1.425-1.425-.475 1.425-.475zM5.825 4.85l.38 1.045 1.045 .38-1.045 .38-.38 1.045-.38-1.045-1.045-.38 1.045-.38z"/>',
-      'birthday': '<path d="M4.5 18h15v-6h-15zM7 12v-3M12 12v-3M17 12v-3M7 6.3c.8-.7 .8-1.6 0-2.4-.8 .8-.8 1.7 0 2.4zM12 6.3c.8-.7 .8-1.6 0-2.4-.8 .8-.8 1.7 0 2.4zM17 6.3c.8-.7 .8-1.6 0-2.4-.8 .8-.8 1.7 0 2.4z"/>',
-      'hourglass': '<path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 4.5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 4.5-8 8.5s8 3.5 8 8.5"/>',
       'redo': '<path d="M5 12.5a7.5 7.5 0 1 0 2.6-5.7M5 4.5v4h4"/>',
-      'star': '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.9l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8z"/>',
       'chev-right': '<path d="M9 5.5L15.5 12l-6.5 6.5"/>',
+      'chev-left': '<path d="M15 5.5L8.5 12l6.5 6.5"/>',
       'close': '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
       'check': '<path d="M5 11.5l4.5 4.5L19 6.5"/>',
       'plus': '<path d="M12 5v14M5 12h14"/>',
@@ -112,6 +106,8 @@
   }
   // The cover opens first (cover.js); #more is the rest of Morning. Made below, once its helpers are there.
   let cover = null;
+  let more = null; // the page behind More (more.js)
+  let help = null; // what both borrow from here
   const hubCode = code; // Views (below) has a code() of its own
 
   /* Views: which screens and sheets get opened, counted on this phone per day and sent to paul-hub
@@ -157,11 +153,8 @@
 
   /* What Morning counts (2026-12-07, for the apps review: does anything here get tapped?):
    *   open           the page opened or came back on screen (Views itself)
-   *   panel:<id>     a tray pill opened its panel on the PC (setPanel): decide, projects, waiting,
-   *                  intake (Read for you), spend, feed (Lately), parked, arsenal
-   *   card:<k>       a fact card tapped, by its kind (bins, cleaning, dinner…; a rota under a name of
-   *                  its own is "other"), below
-   *   week, today    the Week and Today switch on Sundays (the Week view comes up by itself: that is "open")
+   *   panel:<id>     a page behind More opened, from its card or a link: todo, arsenal, waiting, home, read,
+   *                  skills, projects, week (more.js; before 2026-12-28 the tray's panels on the PC)
    *   sheet:ledger   the Archived ledger (ledgerOpen)
    *   link:<app>     a link to another app or one of Morning's side pages, below: the apps row by the
    *                  app's name, the rest by where the link goes (todo, lift, hiscores, oracle, network…)
@@ -179,9 +172,8 @@
   }
   addEventListener('click', (e) => {
     if (e.defaultPrevented || !(e.target instanceof Element)) return;
-    const t = e.target.closest('.tile[data-k], a[href]');
+    const t = e.target.closest('a[href]');
     if (!t) return;
-    if (t.classList.contains('tile')) { Views.view('card:' + (FACT_ICON[t.dataset.k] ? t.dataset.k : 'other')); return; }
     const app = linkApp(t);
     if (app) Views.view('link:' + app);
   });
@@ -209,7 +201,6 @@
   const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const weekday = (date) => new Date(date + 'T12:00:00Z').getUTCDay();
-  const dotDate = (date) => `${date.slice(8, 10)}.${date.slice(5, 7)}`; // '24.09'
   const shortDate = (date) => `${SHORT[weekday(date)]} ${+date.slice(8, 10)} ${MONTHS[+date.slice(5, 7) - 1].slice(0, 3)}`;
   const timeOf = (iso) => hm(Date.parse(iso));
   const dateOf = (iso) => ymd(Date.parse(iso));
@@ -219,116 +210,6 @@
   const retryRow = (what = failed === 'hub' ? 'The hub has a problem.' : "Can't reach the hub.") =>
     `<div class="retry"><span>${esc(what)}</span><button type="button" class="pbtn pbtn-done" data-retry>Retry</button></div>`;
   const row = (left, side, cls = '') => `<li class="row${cls ? ' ' + cls : ''}"><span>${left}</span>${side ? `<span class="side">${side}</span>` : ''}</li>`;
-
-  /* ---------- The sun (app/sun.js works it out on the device) ---------- */
-  const MIN = 60000;
-  const Sun = self.MorningSun;
-
-  /* The UTC offset of The Hague at ms, and the ms of midnight there on a 'YYYY-MM-DD'. */
-  const offsetAt = (ms) => {
-    const p = {};
-    for (const x of fmt(TZ, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(ms)) p[x.type] = x.value;
-    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000;
-  };
-  const midnight = (date) => { const g = Date.parse(date + 'T00:00:00Z'); return g - offsetAt(g - offsetAt(g)); };
-
-  /* Where the sun is today: its rise and set (the line under the clock says "Sunrise in 14 min"). */
-  function sunNow(ms) {
-    if (!Sun) return null;
-    const a = Sun.alt(ms);
-    const day = Sun.day(midnight(ymd(ms)));
-    const up = a > Sun.HORIZON;
-    return { day, up, twi: !up && a > -6 };
-  }
-
-  /* ---------- Header: date, clocks ---------- */
-  let shownDay = '';
-  let shownClock = '';
-
-  /* The head (the kit, 2026-12-06): "Sunday 6 December" as a small line, The Hague's time as the
-   * big number. The sun's full stop and its glow went with the big date. */
-  function renderHead(now, roll) {
-    const today = ymd(now);
-    const date = document.querySelector('.js-date');
-    if (shownDay !== today) {
-      shownDay = today;
-      date.textContent = `${DAYS[weekday(today)]} ${+today.slice(8, 10)} ${MONTHS[+today.slice(5, 7) - 1]}`;
-    }
-    for (const el of document.querySelectorAll('[data-clock]')) {
-      if (el.dataset.clock === 'here') continue;
-      // The far clocks name the day when theirs is not ours: "Sun 19:00" at 01:00 on a Monday here.
-      const d = ymd(now, ZONES[el.dataset.clock]);
-      el.textContent = (d !== today ? SHORT[weekday(d)] + ' ' : '') + hm(now, ZONES[el.dataset.clock]);
-    }
-    const here = document.querySelector('[data-clock="here"]');
-    const c = hm(now);
-    if (c !== shownClock) {
-      if (roll && shownClock) rollClock(here, shownClock, c);
-      else here.textContent = c;
-      shownClock = c;
-    }
-  }
-
-  /* Only the digits that changed roll (the kit's move, 300 ms); the rest of the time stays still. */
-  function rollClock(el, old, neu) {
-    if (old.length !== neu.length) { el.textContent = neu; return; }
-    el.innerHTML = [...neu].map((ch, i) => (ch === old[i] ? ch
-      : `<span class="roll"><span class="r-old" aria-hidden="true">${old[i]}</span><span class="r-new">${ch}</span></span>`)).join('');
-    // The spans stay a little past the 300 ms roll (it holds its last frame), then plain text again.
-    setTimeout(() => { if (shownClock === neu) el.textContent = neu; }, 520);
-  }
-
-  /* One light theme since 2026-10-19 (the daylight strip board). sun.js sets it before the first paint. */
-  function applyTheme() {
-    document.documentElement.dataset.theme = 'light';
-  }
-
-  /* ---------- Since you last looked ----------
-   * When the page is hidden (and every 30 minutes on a screen that stays open), the keys of
-   * what it showed are kept on this device. Rows whose key was not there get a green tick
-   * until the page is next hidden. The first ever open marks nothing, and more than six new
-   * rows marks nothing either: that is a new day, not news. Never sent anywhere. */
-  const SEEN_KEY = 'morning.seen.' + code;
-  const SEEN_EVERY = 30 * MIN;
-  let seen = store.get(SEEN_KEY); // { at, keys: [] }
-  let fresh = new Set();
-  const freshAt = new Map(); // key -> when it was first shown as new
-
-  const todoKey = (text) => 't:' + text;
-  const projKey = (x) => 'p:' + x.name + '|' + x.status + '|' + (x.status === 'live' ? '' : x.next || '');
-
-  /* Every row that can be marked, with the date events fall on (for the window check). */
-  function keysOf(data, now) {
-    const out = [];
-    if (ok(data.todos)) for (const i of data.todos.items.slice(1)) out.push({ key: todoKey(i.text) });
-    for (const d of calendarDays(data, now)) for (const e of d.list) out.push({ key: e.key, date: d.date });
-    if (ok(data.projects) && Array.isArray(data.projects.projects)) {
-      for (const x of data.projects.projects) if (x.status !== 'parked') out.push({ key: projKey(x) });
-    }
-    return out;
-  }
-
-  function findFresh(data, now) {
-    fresh = new Set();
-    if (!data || !seen || !Array.isArray(seen.keys)) return;
-    const had = new Set(seen.keys);
-    // The calendar covers seven days; an event only counts as new if the last look covered its day too.
-    const edge = addDays(ymd(seen.at), 6);
-    const found = keysOf(data, now).filter((k) => !had.has(k.key) && !(k.date && k.date > edge)).map((k) => k.key);
-    if (found.length > 6) return;
-    for (const k of found) { fresh.add(k); if (!freshAt.has(k)) freshAt.set(k, Date.now()); }
-  }
-
-  function saveSeen() {
-    const data = last && last.data;
-    if (!data || $('app').hidden) return; // the cover was up: these rows were not looked at
-    seen = { at: Date.now(), keys: keysOf(data, new Date()).map((k) => k.key) };
-    store.set(SEEN_KEY, seen);
-    fresh = new Set();
-    freshAt.clear();
-  }
-
-  const isNew = (key) => (fresh.has(key) ? ' is-new' : '');
 
   /* ---------- The energy dial (approved 2026-10-21) ----------
    * Wired, Normal or Drained, held by the hub (paul-hub src/energy.js) and shared with To-do and Day.
@@ -545,7 +426,7 @@
   }
 
   /* Focus the first of the selectors that is on the page. */
-  const focusIn = (...sels) => { for (const s of sels) { const el = document.querySelector(s); if (el) { el.focus(); return; } } };
+  const focusIn = (...sels) => { for (const s of sels) { const el = document.querySelector(s); if (el && el.getClientRects().length) { el.focus(); return; } } };
 
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#start button[data-dread], #start button[data-rate]');
@@ -569,7 +450,7 @@
       render();
       focusIn('#startDread [data-dread="stop"]');
     } else if (act === 'stop') {
-      dreadSend('/stop', {}, () => (dreadRunning() ? focusIn('#startDread [data-dread="stop"]') : focusIn('#startActs [data-dread="start"]', '#startLink')));
+      dreadSend('/stop', {}, () => (dreadRunning() ? focusIn('#startDread [data-dread="stop"]') : focusIn('#startActs [data-dread="start"]', '#startLink', '#stBack')));
     }
   });
 
@@ -721,7 +602,7 @@
     const today = ymd(now);
     const list = (calendarDays(data, now).find((d) => d.date === today) || { list: [] }).list;
     const nx = list.find((e) => !e.allDay && e.s > t);
-    return nx ? { mins: Math.max(1, Math.floor((nx.s - t) / MIN)), at: hm(nx.s), title: nx.title } : null;
+    return nx ? { mins: Math.max(1, Math.floor((nx.s - t) / 60000)), at: hm(nx.s), title: nx.title } : null;
   }
 
   /* The time chips, the gap to the next event among them when there is one. */
@@ -1133,7 +1014,7 @@
     render();
     if (okay) {
       // Do it now is the Dread meter's: with that switched off, Hand it off comes first.
-      focusIn(`#decideBody:not([hidden]) [data-decide="${off('dread') ? 'hand' : 'now'}"]`, '#startLink');
+      focusIn(`#decideBody:not([hidden]) [data-decide="${off('dread') ? 'hand' : 'now'}"]`, '#startLink', '#stBack');
       if (kind !== 'later') load(); // the list (and Waiting on) changed
       archiveGet();
     }
@@ -1195,7 +1076,7 @@
       // Do it now: the Dread meter's Start; the strip above then holds the task, running.
       dSkipped = '';
       decideError('');
-      dreadSend('/start', { task }, () => (dreadRunning() ? focusIn('#startDread [data-rate]', '#startLink') : decideError('Couldn’t start it. Try again.')));
+      dreadSend('/start', { task }, () => (dreadRunning() ? focusIn('#startDread [data-rate]', '#startLink', '#stBack') : decideError('Couldn’t start it. Try again.')));
     }
   });
   $('dhWho').addEventListener('input', () => { if ($('dhWho').value.trim()) { $('dhWho').removeAttribute('aria-invalid'); dhError(''); } dhSync(); });
@@ -1285,7 +1166,7 @@
     if (words === 'Back in Soon.') { load(); archiveGet(); }
   });
   // The opener may have been rebuilt meanwhile: after the dialog's own focus return, find it again.
-  $('ledger').addEventListener('close', () => setTimeout(() => focusIn('#decide:not([hidden]) #archLink:not([hidden])', '#todayList [data-ledger]', '#startLink'), 0));
+  $('ledger').addEventListener('close', () => setTimeout(() => focusIn('#decide:not([hidden]) #archLink:not([hidden])', '#stLinks [data-ledger]', '#startLink', '#stBack'), 0));
 
   /* ---------- The Oracle question (Phase 6, approved 2026-10-22) ----------
    * Once a week, on Sunday morning, the hub (paul-hub src/oracle.js) asks Paul one question about his
@@ -1436,7 +1317,7 @@
       const had = $('olLine').contains(document.activeElement);
       el.hidden = true;
       render();
-      if (had) focusIn('#startLink');
+      if (had) focusIn('#startLink', '#stBack');
     }, 6000);
   }
 
@@ -1550,7 +1431,7 @@
     link.href = '../todo/?c=' + encodeURIComponent(code);
     // The dial lives in Start with on every width (the PC's header read-outs went with the Focus layout).
     // On the PC, Play sits in the tray instead.
-    setKeep($('startDial'), off('energy') ? '' : dialHTML(energyLevel()) + (WIDE.matches ? '' : playHTML(playNow())));
+    setKeep($('startDial'), off('energy') ? '' : dialHTML(energyLevel()) + playHTML(playNow()));
     const note = box.querySelector('.start-note');
     const meta = box.querySelector('.start-meta');
     const text = box.querySelector('.start-text');
@@ -1605,21 +1486,7 @@
     setHTML($('startActs'), acts);
   }
 
-  /* ---------- 02 Today: the rest of Today, then the day's small facts ---------- */
-
-  /* Next bin collection: { when, what }. A collection this morning is old news by midday. */
-  function binLine(bins, now) {
-    if (!ok(bins) || !Array.isArray(bins.collections)) return null;
-    const today = ymd(now);
-    const hour = +hm(now).slice(0, 2);
-    const next = bins.collections.find((c) => c.date > today || (c.date === today && hour < 12));
-    if (!next || !next.types.length) return null;
-    const names = next.types.length > 1 ? next.types.slice(0, -1).join(', ') + ' and ' + next.types[next.types.length - 1] : next.types[0];
-    const diff = daysFrom(today, next.date);
-    if (diff === 0) return { when: 'Today', what: names + ' out', soon: true };
-    if (diff === 1) return { when: hour >= 17 ? 'Tonight' : 'Tomorrow', what: names + ' out', soon: true };
-    return { when: diff < 7 ? SHORT[weekday(next.date)] : shortDate(next.date), what: names };
-  }
+  /* ---------- Small shared parts ---------- */
 
   /* To-dos are shown as typed, except for a capital first letter. */
   const cap = (s) => String(s).replace(/^\s*\p{Ll}/u, (c) => c.toUpperCase());
@@ -1627,41 +1494,11 @@
   const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function taskName(text) {
     let t = String(text).replace(/\s*\[intake\]$/, '');
-    const m = t.match(/\s*·\s*(\d{4})-(\d{2})-(\d{2})$/);
+    const m = t.match(/\s*·\s*(\d{4})-(\d{2})-(\d{2})(?:[ T]\d{2}:\d{2})?$/);
     if (m) t = t.slice(0, m.index);
     t = t.replace(/^Apply:\s*/i, '');
     return { name: cap(t), due: m ? +m[3] + ' ' + SHORT_MONTHS[+m[2] - 1] : null, dueOn: m ? `${m[1]}-${m[2]}-${m[3]}` : null, letter: /\[intake\]$/.test(String(text)) };
   }
-
-  /* One fact tile: a small label, the value, and an optional line under it. Each is one line;
-   * the whole text is on hover when a line is cut. */
-  const plain = (html) => String(html).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
-  // Each kind of fact has its own icon and colour on the PC (data-k); the phone keeps the plain tiles.
-  // The glyphs are the kit's (KIT, at the top); a kind without one gets a small ring drawn in CSS.
-  const FACT_ICON = {
-    dinner: '<img src="icons/apps/kitchen.png" alt="" width="22" height="22">',
-    dough: '<img src="icons/apps/kitchen.png" alt="" width="22" height="22">',
-    'eating-out': kit('fork', 20),
-    bins: kit('bins', 20),
-    cleaning: kit('cleaning', 20),
-    birthday: kit('birthday', 20),
-    countdown: kit('hourglass', 20),
-    'chases-due': kit('redo', 20),
-    yesterday: kit('star', 20),
-  };
-  const factKey = (label) => String(label).toLowerCase().trim().replace(/\s+/g, '-');
-  // With an href the whole card is a link (a small chevron in its label row says so); k names the kind
-  // when the label is not its name.
-  const tile = (label, value, sub = '', title = '', { k = factKey(label), href = '' } = {}) => {
-    const tag = href ? 'a' : 'div';
-    return `<${tag} class="tile" data-k="${esc(k)}"${href ? ` href="${esc(href)}" rel="noreferrer"` : ''} title="${esc(title || [plain(value), plain(sub)].filter(Boolean).join(' · '))}">` +
-      `<span class="tile-ico${FACT_ICON[k] ? '' : ' tile-dot'}" aria-hidden="true">${FACT_ICON[k] || ''}</span><span class="tile-label">${esc(label)}</span>` +
-      (href ? `<span class="tile-go" aria-hidden="true">${kit('chev-right', 20)}</span>` : '') +
-      `<span class="tile-value">${value}</span>${sub ? `<span class="tile-sub">${sub}</span>` : ''}</${tag}>`;
-  };
-
-  const subHead = (label, count) =>
-    `<div class="sub-head"><span>${esc(label)}</span>${count !== undefined ? `<span class="sub-count">${esc(count)}</span>` : ''}</div>`;
 
   /* Rebuild a block only when its HTML changed, so hover and open folds survive the 15 s tick. */
   function setHTML(el, html) {
@@ -1680,265 +1517,24 @@
     if (setHTML(el, html) && sel) { const n = el.querySelector(sel); if (n) n.focus(); }
   }
 
-  /* The kitchen's tile. The Worker reads the kitchen with its own code; this page never sees it. */
-  function dinnerTile(k, out) {
-    if (!ok(k) || ((!k.tonight || out) && !k.mixToday)) return '';
-    const mix = k.mixToday ? '<span class="accent-text">Mix the dough today</span>' : '';
-    if (!k.tonight || out) {
-      const on = k.pizzaOn && /^\d{4}-\d{2}-\d{2}$/.test(k.pizzaOn) ? DAYS[weekday(k.pizzaOn)] : '';
-      return tile('Dough', mix, on ? 'For ' + esc(on) : '');
-    }
-    return tile('Dinner', esc(k.tonight.title), mix);
-  }
-
-  /* Out for dinner: the hub's dinner.away from Day, with the event's title (Kitchen shows only
-   * "Paul out"). On both widths: the band already shows the event itself, this says what it means. */
-  const nextAway = (d, now) => (ok(d) && Array.isArray(d.away) ? d.away.filter((x) => x.date >= ymd(now)).sort((a, b) => (a.date < b.date ? -1 : 1))[0] : null) || null;
-  function awayTiles(d, now) {
-    // Only the next night out: the band and Day show the rest.
-    const x = nextAway(d, now);
-    if (!x) return '';
-    const days = daysFrom(ymd(now), x.date);
-    // The place only ("Harbour Cafe - Table 4" → "Harbour Cafe"), the day and time under it.
-    const at = x.start ? ' ' + esc(x.start) : '';
-    const when = days === 0 ? `<span class="soon-text">Tonight</span>${at}` : (days === 1 ? 'Tomorrow' : days < 7 ? SHORT[weekday(x.date)] : shortDate(x.date)) + at;
-    const place = cap(String(x.title || 'Out').split(/\s+[-–—:]\s+/)[0].trim());
-    return tile('Eating out', esc(place), when, [cap(x.title || ''), plain(when)].filter(Boolean).join(' · '));
-  }
-
-  /* Chases due (Waiting on): how many, and whose (the hub sends up to three names, oldest first).
-   * On both widths: the band has no place for it. Hidden when nothing is due. */
-  function chaseTile(wt) {
-    if (!ok(wt) || !(wt.due > 0)) return '';
-    const names = (Array.isArray(wt.dueWho) ? wt.dueWho : []).map((n) => cap(String(n)));
-    const extra = wt.due - names.length;
-    return tile('Chases due', esc(wt.due), esc(names.join(', ')) + (extra > 0 ? ` +${esc(extra)}` : ''));
-  }
-
-  function birthdayTiles(b, now, skip = () => false) {
-    if (!ok(b) || !Array.isArray(b.birthdays)) return '';
-    const today = ymd(now);
-    return b.birthdays.map((x) => {
-      const days = daysFrom(today, x.date);
-      if (days < 0 || days > 14 || skip(x.date)) return '';
-      const who = esc(x.name) + (x.age ? ' turns ' + esc(x.age) : '');
-      const when = days === 0 ? '<span class="soon-text">Today</span>' : days === 1 ? 'Tomorrow' : 'In ' + days + ' days';
-      return tile('Birthday', who, when);
-    }).join('');
-  }
-
-  function countdownTiles(f, now, skip = () => false) {
-    const cds = ok(f) && Array.isArray(f.countdowns) ? f.countdowns : [];
-    const today = ymd(now);
-    return cds.map((c) => {
-      const days = daysFrom(today, c.date);
-      if (days < 0 || skip(c.date)) return '';
-      return tile('Countdown', esc(cap(c.what)), days === 0 ? '<span class="soon-text">Today</span>' : days + (days === 1 ? ' day' : ' days'));
-    }).join('');
-  }
-
-  /* Whose turn it is (the cleaning): who, and when. The next turn's name on hover. */
-  function rotaTiles(r, now, skip = () => false) {
-    if (!ok(r) || !Array.isArray(r.rotas)) return '';
-    const today = ymd(now);
-    return r.rotas.map((x) => {
-      if (skip(x.date)) return '';
-      const days = daysFrom(today, x.date);
-      const weekend = weekday(x.date) === 6;
-      const when = days <= 0 ? `<span class="soon-text">${weekend ? 'This weekend' : 'Now'}</span>`
-        : days < 7 ? (weekend ? 'This weekend' : DAYS[weekday(x.date)]) : shortDate(x.date);
-      return tile(cap(x.what), esc(cap(x.who)), when, x.then ? 'Then: ' + cap(x.then) : '');
-    }).join('');
-  }
-
-  /* Yesterday's wins: the count, and one filled circle per win (the same circles as
-   * today's open to-dos, filled in); the names on hover. */
-  function winsTile(y) {
-    if (!y || !(y.count > 0)) return '';
-    const names = (y.items || []).map(cap);
-    const shown = Math.min(y.count, 8);
-    const dots = `<span class="wins" aria-hidden="true">${'<i></i>'.repeat(shown)}${y.count > shown ? `<b>+${esc(y.count - shown)}</b>` : ''}</span>`;
-    return tile('Yesterday', `${esc(y.count)} done`, dots, names.join('\n'));
-  }
-
-  /* Today's events that have not ended: the one on now or next today gets a green dot. */
-  function agendaRows(data, now) {
-    const today = ymd(now);
-    const day = calendarDays(data, now).find((d) => d.date === today);
-    if (!day) return '';
-    const t = now.valueOf();
-    const nextUp = day.list.find((e) => !e.allDay && e.s > t);
-    return day.list.map((e) => {
-      const on = !e.allDay && e.s <= t;
-      const next = e === nextUp;
-      let side = '';
-      if (on && e.en > e.s) side = `<span class="soon-text">until ${esc(timeOf(e.end))}</span>`;
-      else if (on) side = '<span class="soon-text">Now</span>';
-      else if (next && e.s - t <= 60 * MIN) side = `<span class="near-text">in ${Math.max(1, Math.ceil((e.s - t) / MIN))} min</span>`;
-      return `<li class="row evt${isNew(e.key)}"><span class="dotc"><span class="nd${next ? ' next' : on ? ' on' : ''}"></span></span>` +
-        `<span class="evt-main"><span class="evt-time">${esc(e.allDay ? 'All day' : e.time)}</span> ${esc(e.title)}` +
-        `${e.location ? `<span class="place">, ${esc(e.location)}</span>` : ''}</span>${side ? `<span class="side">${side}</span>` : ''}</li>`;
-    }).join('');
-  }
-
-  /* 02 Today: what is left to do. The day's facts are their own row (#facts): under both columns
-   * on the PC, after Coming up on the phone (the kit, 2026-12-06). */
-  function renderToday(data, now) {
-    $('todoLink').href = '../todo/?c=' + encodeURIComponent(code);
-    const t = data && data.todos;
-    const wide = WIDE.matches;
-    const inBand = () => false;
-    let tiles = '';
-    if (data) {
-      tiles += chaseTile(data.waiting);
-      const away = nextAway(data.dinner, now);
-      tiles += dinnerTile(data.kitchen, !!away && away.date === ymd(now));
-      tiles += awayTiles(data.dinner, now);
-      const bin = binLine(data.bins, now);
-      if (bin) tiles += tile('Bins', bin.soon ? `<span class="soon-text">${esc(bin.when)}</span>` : esc(bin.when), esc(bin.what));
-      tiles += birthdayTiles(data.birthdays, now, inBand);
-      tiles += countdownTiles(data.fixed, now, inBand);
-      tiles += rotaTiles(data.rotas, now, inBand);
-      // Yesterday's wins only on the phone: the PC counts today beside the heading.
-      if (!wide) tiles += winsTile(ok(t) ? t.yesterday : null);
-    }
-    const facts = tiles ? `<div class="tiles">${tiles}</div>` : '';
-    let html = '';
-    // The PC: "Then today · 4 of 6 left" (what is open today, of open and done); the phone has its own count.
-    const done = ok(t) && t.doneToday && Number.isFinite(t.doneToday.count) ? t.doneToday.count : null;
-    const count = wide && ok(t) ? ` · ${t.items.length}${done !== null ? ` of ${t.items.length + done}` : ''} left` : '';
-    if ($('todayCount').textContent !== count) $('todayCount').textContent = count;
-    const head = wide ? 'Then today' : 'Today';
-    if ($('todayH').textContent !== head) $('todayH').textContent = head;
-    const agenda = data && !wide ? agendaRows(data, now) : '';
-    if (agenda) html += subHead('On today') + `<ul class="rows">${agenda}</ul>`;
-    if (!t) html += failed ? retryRow() : `<ul class="rows">${row('Loading…', '', 'empty')}</ul>`;
-    else if (!ok(t)) html += `<ul class="rows">${row("To-dos can't load right now.", '', 'empty')}</ul>`;
-    else {
-      // Start with holds the first task, or with a level on the pick, or a running timer's task:
-      // then Today lists the rest, the first included.
-      const ep = energyPick();
-      const run = dreadRunning(now.valueOf());
-      let rest = t.items.slice(1);
-      if (run || ep) {
-        rest = t.items.slice();
-        const held = run ? run.name : ep.pick.task && ep.pick.task.name;
-        const pickName = held ? taskName(held).name : null;
-        const i = pickName ? rest.findIndex((x) => taskName(x.text).name === pickName) : -1;
-        if (i >= 0) rest.splice(i, 1);
-      }
-      const shown = rest.slice(0, TODO_SHOWN);
-      // The PC has "4 left, 9 done" beside the heading, so the count and the ticks are the phone's.
-      if (!wide) html += todoProgress(t);
-      html += `<ul class="rows">${rest.length
-        ? shown.map((i) => todoRow(i.text, now, i.skill)).join('')
-        : row(t.items.length ? 'Nothing else on the list.' : 'Nothing for today.', '', 'empty')}</ul>`;
-      if (rest.length > shown.length) html += `<a class="more-link" href="../todo/?c=${encodeURIComponent(code)}">+${rest.length - shown.length} more</a>`;
-      // "This week" in To-do (2026-10-21): one line, how many flagged tasks are still open.
-      const left = t.week && Number.isInteger(t.week.left) ? t.week.left : 0;
-      if (left) html += `<a class="more-link week-left" href="../todo/?c=${encodeURIComponent(code)}">This week: ${left} left</a>`;
-      // What was ticked off today stays in sight, struck through, so the card moves through the day.
-      // Phone only: on the PC the count beside the heading says it.
-      const won = !wide && t.doneToday && Array.isArray(t.doneToday.items) ? t.doneToday.items.slice(0, 3) : [];
-      if (won.length) html += `<ul class="rows rows-done">${won.map((x) => `<li class="row task task-done"><span class="tick" aria-hidden="true">${kit('check', 14)}</span><span>${esc(taskName(x).name)}</span></li>`).join('')}</ul>`;
-      // The ledger's way in when Time to decide is not showing (the card has its own).
-      const n = archivedCount();
-      if (n && $('decide').hidden) html += `<button type="button" class="more-link arch-more" data-ledger>Archived (${n})</button>`;
-    }
-    $('facts').hidden = !facts;
-    setHTML($('facts'), facts);
-    setHTML($('todayList'), html);
-  }
-
-  const TODO_SHOWN = 3;
-
-  /* The day's progress: how many are left (the big number) and one tick per thing on today's
-   * list, the done ones filled (at most 24 ticks; past that each tick stands for more than one). */
-  function todoProgress(t) {
-    const left = t.items.length;
-    const done = t.doneToday && Number.isFinite(t.doneToday.count) ? t.doneToday.count : null;
-    if (done === null) return '';
-    const total = left + done;
-    const cells = Math.max(1, Math.min(total, 24));
-    const on = total ? Math.round((done / total) * cells) : 0;
-    return `<div class="tprog"><div class="tprog-top"><span class="tprog-big">${left}</span><span class="tprog-label">left today</span>` +
-      `<span class="tprog-done">${done} done</span></div><div class="tticks" role="img" aria-label="${done} of ${total} done today" style="--n:${cells}">` +
-      `${'<i class="on"></i>'.repeat(on)}${'<i></i>'.repeat(cells - on)}</div></div>`;
-  }
-  /* One open task: a strip with the name, and on the right its date (warm from two days before) or a letter mark. */
-  /* The bullet (PC): the skill the task trains (To-do's Tidy picks it) as a green silhouette, else a dot. */
-  const SKILL_ID = /^[a-z]{3,20}$/;
-  const skillBullet = (skill) => (skill && SKILL_ID.test(skill)
-    ? `<span class="tskill" title="${esc(cap(skill))}" style="--sk:url('hiscores/assets/${skill}.png')"></span>`
-    : '<span class="tskill tskill-none" aria-hidden="true"></span>');
-  function todoRow(text, now, skill) {
-    const n = taskName(text);
-    const close = n.dueOn && daysFrom(ymd(now), n.dueOn) <= 2;
-    const meta = (n.letter ? '<span class="tmeta tmeta-letter">Letter</span>' : '') +
-      (n.due ? `<span class="tmeta${close ? ' tmeta-near' : ''}">${esc(n.due)}</span>` : '');
-    return `<li class="row task${isNew(todoKey(text))}">${skillBullet(skill)}<span class="task-name">${esc(n.name)}</span>${meta}</li>`;
-  }
-
-  /* ---------- 03 Projects: kept up to date from Claude Code; only Parked has buttons ---------- */
-  const STATUS = { active: 'Building', next: 'Next', live: 'Live', parked: 'Parked' };
+  /* ---------- The apps: their icons and short names ---------- */
   // A project with an app of its own shows that app's icon (copies in icons/apps; Arsenal uses the crest).
   const APP_ICONS = [
     [/to-?do/i, 'icons/apps/todo.png'], [/runway/i, 'icons/apps/runway.png'], [/feeling/i, 'icons/apps/feeling.png'],
-    [/morning/i, 'icons/apps/morning.png'], [/hiscores/i, 'icons/apps/hiscores.png'], [/door/i, 'icons/apps/door.png'],
+    [/^day$/i, 'icons/apps/day.png'], [/morning/i, 'icons/apps/morning.png'], [/hiscores/i, 'icons/apps/hiscores.png'], [/door/i, 'icons/apps/door.png'],
     [/kitchen/i, 'icons/apps/kitchen.png'], [/lift/i, 'icons/apps/lift.png'], [/defence/i, 'icons/apps/defence.png'],
     [/german/i, 'icons/apps/german.ico'], [/arsenal/i, 'https://a.espncdn.com/i/teamlogos/soccer/500/359.png'],
   ];
+  const appIconSrc = (name) => (APP_ICONS.find(([re]) => re.test(name || '')) || [])[1] || '';
   const appIcon = (name, cls) => {
     const hit = APP_ICONS.find(([re]) => re.test(name || ''));
     return hit ? `<img class="${cls}" src="${hit[1]}" alt="" width="18" height="18" onerror="this.remove()">` : '';
   };
   const noIcon = '<span class="chip-ico chip-ico-none"><span class="chip-dot"></span></span>';
-  // Short names for the Live grid so every tile fits one line.
+  // Short names, so a card can say "Runway and Feeling wait for you".
   const CHIP_NAMES = [[/^simple to-?do$/i, 'To-do'], [/runway/i, 'Runway'], [/^morning/i, 'Morning'], [/^german/i, 'German'],
-    [/^arsenal ticket/i, 'Ticket watch'], [/^heartbeat/i, 'Heartbeat']];
+    [/^arsenal ticket/i, 'Ticket watch'], [/^heartbeat/i, 'Heartbeat'], [/plan to pro|claude pro/i, 'Claude Pro']];
   const chipName = (name) => (CHIP_NAMES.find(([re]) => re.test(name)) || [, name])[1];
-
-  function renderProjects(p, now, repos, links) {
-    const box = $('projects');
-    if (!p) { box.hidden = true; return; }
-    box.hidden = false;
-    const list = $('projList');
-    if (!ok(p)) {
-      list.innerHTML = `<div class="row empty"><span>Projects can't load right now.</span></div>`;
-      $('projUpdated').textContent = '';
-      return;
-    }
-    const openParked = list.querySelector('details[open]') !== null;
-    const at = Date.parse(p.updated);
-    $('projUpdated').textContent = Number.isFinite(at) ? 'Updated ' + (ymd(at) === ymd(now) ? 'today' : shortDate(ymd(at))) : '';
-    const projects = (Array.isArray(p.projects) ? p.projects : []).filter((x) => !offMorning(x.name));
-    const of = (s) => projects.filter((x) => x.status === s);
-    // Names only; what is next for a project is on hover (Paul picks it up with Claude anyway).
-    const hint = (x) => (x.next ? ` title="${esc(x.next)}"` : '');
-    const rows = (list) => `<div class="rows">${list.map((x) => `<div class="proj${isNew(projKey(x))}"${hint(x)}><span class="proj-name">${appIcon(x.name, 'app-ico')}${esc(x.name)}</span></div>`).join('')}</div>`;
-    // A project that has just become Your turn pops its pill once, in its first second on screen.
-    const pops = (x) => fresh.has(projKey(x)) && Date.now() - (freshAt.get(projKey(x)) || 0) < 1500;
-
-    // Your turn first, then one group per status: Building, Up next, Live (chips), Parked (folded).
-    let html = of('waiting').map((x) => `<div class="proj proj-turn${isNew(projKey(x))}"${hint(x)}>
-        <div class="proj-top"><span class="proj-name">${appIcon(x.name, 'app-ico')}${esc(x.name)}</span><span class="pill${pops(x) ? ' pop' : ''}">Your turn</span></div></div>`).join('');
-    if (of('active').length) html += subHead('Building', of('active').length) + rows(of('active'));
-    if (of('next').length) html += subHead('Up next', of('next').length) + rows(of('next'));
-    // Live projects are no longer listed (2026-11-04, the declutter): they change rarely and
-    // need nothing from Paul. One quiet count, the names on hover.
-    const live = of('live');
-    if (live.length) html += `<p class="repo-line live-line" title="${esc(live.map((x) => chipName(x.name)).join(', '))}">${live.length} live</p>`;
-    // Work that only lives on the PC (the daily run scans the repos). Hidden when everything is pushed.
-    const unpushed = repos && ok(repos) && Array.isArray(repos.repos) ? repos.repos : [];
-    if (unpushed.length) {
-      // One quiet line of names; the reason sits in each name's tooltip.
-      html += subHead('Not pushed', unpushed.length) + `<p class="repo-line">${unpushed.map((r) =>
-        `<span${r.why ? ` title="${esc(r.why)}"` : ''}>${esc(r.name)}</span>`).join(' · ')}</p>`;
-    }
-    if (setHTML(list, html || `<div class="row empty"><span>No projects listed.</span></div>`) && openParked) {
-      const d = list.querySelector('details'); if (d) d.open = true;
-    }
-  }
 
   /* ---------- Read for you: what the paper-clip in the to-do app read lately ---------- */
   const READ_KIND = { letter: 'letter', bill: 'bill', contract: 'contract', 'credit-report': 'credit report', job: 'job posting', note: 'note', other: 'document' };
@@ -2119,18 +1715,6 @@
   const offMorning = (name) => /^plan de regreso$/i.test(String(name || '').trim());
   const OFF_SOURCES = new Set(['plan-regreso']);
 
-  /* ---------- Apps: one-tap links from the Worker's LINKS secret (they carry codes) ---------- */
-  function renderApps(l) {
-    const links = l && ok(l) && Array.isArray(l.links) ? l.links.filter((x) => /^https:\/\//.test(x.url) && !offMorning(x.name)) : [];
-    // The side pages sit at the end of the row, so no card head has to carry them.
-    const c = encodeURIComponent(code);
-    $('waitNet').href = 'network/?c=' + c;
-    $('waitSkills').href = 'skills/?c=' + c;
-    $('waitRest').href = 'restless/?c=' + c;
-    $('feedSky').href = 'constellation/?c=' + c;
-    setHTML($('appLinks'), links.map((x) => `<a class="app-link" href="${esc(x.url)}" rel="noreferrer" title="${esc(x.name)}">${appIcon(x.name, 'chip-ico') || noIcon}<span class="chip-name">${esc(x.name)}</span></a>`).join(''));
-  }
-
   /* ---------- Parked: its own card under Projects, stares back until something is done ----------
    * Oldest first. Calm for a week, then an amber age, then red from two weeks. Do today puts
    * it on the to-do list's Today; Done and Drop take it off. Every button takes it off Parked
@@ -2234,36 +1818,18 @@
   /* ---------- Waiting on (approved 2026-10-21) ----------
    * What Paul sent and is waiting to hear back about, from the hub's `waiting` block (paul-hub
    * src/waiting.js): oldest first, "Chase due" in amber once the chase day has come. No buttons on
-   * the rows: answering and snoozing happen in To-do and on Sunday. Add opens a form that POSTs
+   * the rows (more.js draws them): answering and snoozing happen in To-do and on Sunday. Add POSTs
    * /api/waiting/:code; the answer's item goes straight in, then the page asks the hub again.
    * The form is plain DOM that render() never touches, so a draft survives refreshes and failures. */
   const CHANNEL_NAME = { email: 'Email', phone: 'Phone', letter: 'Letter', 'in-person': 'In person' };
-  const WAIT_SHOWN = 3;
   const waitOf = (data) => (data && ok(data.waiting) && Array.isArray(data.waiting.items) ? data.waiting : null);
   const waitItems = (list) => (Array.isArray(list) ? list : []).filter((x) => x && x.id && x.who && x.what);
   /* "<b>Defensie</b> about the application · for Nick" */
   const waitWhat = (x) => `<b>${esc(x.who)}</b> about ${esc(x.what)}${x.forWhom ? `<span class="wait-for"> · for ${esc(x.forWhom)}</span>` : ''}`;
   const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
 
-  function renderWaiting(wt, now) {
-    const box = $('waiting');
-    box.hidden = !wt;
-    if (!wt) return;
-    const items = waitItems(wt.items);
-    const open = Math.max(Number(wt.open) || 0, items.length);
-    const count = open ? `${open} open` : '';
-    if ($('waitCount').textContent !== count) $('waitCount').textContent = count;
-    const today = ymd(now);
-    const shown = items.slice(0, WAIT_SHOWN);
-    const rows = shown.map((x) => {
-      const side = x.chaseDue ? '<span class="tmeta tmeta-near">Chase due</span>'
-        : isDate(x.since) ? `<span class="tmeta">since ${esc(x.since === today ? 'today' : dm(x.since))}</span>` : '';
-      // One line each; the whole of it on hover.
-      return `<li class="row task wait-row${x.chaseDue ? ' due' : ''}" title="${esc(`${x.who} about ${x.what}`)}"><span class="task-name">${waitWhat(x)}</span>${side}</li>`;
-    }).join('');
-    let html = rows ? `<ul class="rows wait-rows">${rows}</ul>` : '';
-    if (open > shown.length) html += `<a class="more-link" href="../todo/?c=${encodeURIComponent(code)}">+${open - shown.length} more</a>`;
-    setHTML($('waitList'), html);
+  function renderWaiting(wt) {
+    $('waiting').hidden = !wt;
   }
 
   const wf = { channel: 'email', days: 7 };
@@ -2374,7 +1940,6 @@
    * the first five rows of a long list. Gone quiet's buttons write through
    * POST /api/morning/:code/week: Do this week (to the top of Soon), New date (back in Today on a
    * Monday ahead) and Delete (asked once). The first two have Undo, like Parked. */
-  let view = 'week';
   const WK_SHOWN = 5;
   const wkOpen = {}; // section -> showing all
   const wkAsk = {}; // task id -> 'delete' | 'date', the inline question under a row
@@ -2394,16 +1959,7 @@
 
   function renderWeekView(data, now) {
     const w = weekOf(data);
-    const on = !!w && view === 'week';
-    $('viewSwitch').hidden = !w;
-    $('weekView').hidden = !on;
-    document.querySelector('.cols').hidden = on;
-    $('weekBand').hidden = on;
-    for (const b of $('viewSwitch').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.view === (on ? 'week' : 'today')));
     if (!w) return null;
-    $('wkLabel').textContent = `Week ${w.week} · ${span(w.from, w.to)}`;
-    if (!on) return null;
-
     // The Oracle: this week's question, on top
     renderOracleCard(w);
 
@@ -2863,15 +2419,6 @@
     return out;
   }
 
-  $('viewSwitch').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-view]');
-    if (!b || b.dataset.view === view) return;
-    view = b.dataset.view;
-    Views.view(view);
-    render();
-    scrollTo(0, 0);
-  });
-
   $('weekView').addEventListener('click', async (e) => {
     const more = e.target.closest('button[data-more]');
     if (more) { wkOpen[more.dataset.more] = !wkOpen[more.dataset.more]; render(); return; }
@@ -2959,536 +2506,84 @@
       .map(([date, list]) => ({ date, label: date === today ? 'Today' : SHORT[weekday(date)], list: list.sort((a, b) => (a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0)) }));
   }
 
-  /* The PC's Coming up (the kit, 2026-12-06): a rail from now. Today's events that have not ended
-   * first (the one on now says until when, the next one how long until it), then the next six
-   * days, one event per line with its day and time. At most RAIL_MAX lines, so the page fits. */
-  const RAIL_MAX = 6;
-  const soonIn = (ms) => { const m = inMin(ms); return m < 60 ? `in ${m} min` : `in ${Math.round(m / 60)} h`; };
-  function railHTML(data, now) {
-    const t = now.valueOf();
-    const today = ymd(now);
-    const days = calendarDays(data, now);
-    const todays = (days.find((d) => d.date === today) || { list: [] }).list;
-    const nextUp = todays.find((e) => !e.allDay && e.s > t);
-    const rows = [];
-    for (const d of days) {
-      for (const e of d.list) {
-        const isToday = d.date === today;
-        const on = isToday && !e.allDay && e.s <= t;
-        let time = e.allDay ? 'all day' : hm(e.s);
-        let side = '';
-        if (isToday) {
-          if (e.allDay) time = 'Today';
-          else if (on) { time = 'Now'; if (e.en > e.s) side = `<span class="cu-side">until ${esc(timeOf(e.end))}</span>`; }
-          else if (e === nextUp) side = `<span class="cu-side${e.s - t <= 10 * MIN ? ' near-text' : ''}">${esc(soonIn(e.s - t))}</span>`;
-        } else {
-          time = SHORT[weekday(d.date)] + (e.allDay ? '' : ' ' + hm(e.s));
-        }
-        const crest = /arsenal/i.test(e.title) ? `<img class="crest" src="${CREST}" alt="" width="18" height="18" onerror="this.remove()">` : '';
-        const hint = [e.title, e.location].filter(Boolean).join(', ');
-        rows.push(`<div class="cu${isToday ? ' cu-today' : ''}${isNew(e.key)}" title="${esc(hint)}"><span class="cu-time">${esc(time)}</span>` +
-          `<span class="cu-title">${crest}${esc(e.title)}</span>${side}</div>`);
-      }
-    }
-    const more = rows.length - RAIL_MAX;
-    const list = rows.length ? rows.slice(0, more > 0 ? RAIL_MAX : rows.length).join('') : '<div class="cu cu-empty">Nothing in the next six days.</div>';
-    return `<div class="rail"><div class="rail-now" aria-hidden="true">now</div>${list}</div>${more > 0 ? `<p class="cu-more">+${more} more this week</p>` : ''}`;
-  }
-
-  function renderCalendar(data, now) {
-    const box = $('days');
-    const note = $('calNote');
-    if (!data) { setHTML(box, failed ? retryRow() : '<div class="row empty"><span>Loading…</span></div>'); note.textContent = ''; return; }
-    const today = ymd(now);
-    const tomorrow = addDays(today, 1);
-    // The PC: the rail from now. The phone: today's events live in 02 Today, so this card starts tomorrow.
-    const days = calendarDays(data, now).filter((d) => d.date !== today);
-    if (WIDE.matches) setHTML(box, railHTML(data, now));
-    else setHTML(box, days.length
-      ? days.map((d) => d.list.map((e, i) => `<div class="ev${i ? ' same' : ''}${isNew(e.key)}">
-          <span class="ev-day">${i ? '' : esc(d.date === tomorrow ? 'Tomorrow' : d.label)}</span>
-          <span class="ev-title">${esc(e.title)}${e.location ? `<span class="place">, ${esc(e.location)}</span>` : ''}</span>
-          <span class="ev-time">${esc(e.time)}</span></div>`).join('')).join('')
-      : '<div class="row empty"><span>Nothing in the next six days.</span></div>');
-    const c = data.calendar;
-    if (!ok(c)) {
-      note.textContent = "Odysseus calendar can't load right now.";
-    } else if (!c.sent) {
-      note.textContent = 'Waiting for the first calendar from Odysseus.';
-    } else if (c.stale) {
-      const sent = Date.parse(c.sent);
-      const when = (ymd(sent) === ymd(now) ? '' : SHORT[weekday(ymd(sent))] + ' ') + hm(sent);
-      note.textContent = `Calendar as of ${when}. Odysseus has not sent an update since.`;
-    } else {
-      note.textContent = '';
-    }
-    $('bandNote').textContent = note.textContent; // the PC's week band says the same
-  }
-
-  /* ---------- PC only: the week band, seven day columns across the bottom ----------
-   * Today first. Each day holds its all-day events, then its dated facts (bins, birthdays,
-   * countdowns), then its timed events and Arsenal's match in time order. An empty day shows
-   * only its date. Today's column carries the live parts: the next event's ring, "in 42 min". */
-  const WIDE = self.matchMedia ? matchMedia('(min-width: 1100px)') : { matches: false };
-  const BAND_MAX = 5;
-  const CREST = 'https://a.espncdn.com/i/teamlogos/soccer/500/359.png';
-
-  function renderBand(data, now, arsenal) {
-    const box = $('bandDays');
-    if (!WIDE.matches) return; // hidden below 1100 px; nothing to keep up to date
-    if (!data) { setHTML(box, ''); $('weekBand').hidden = true; return; }
-    const today = ymd(now);
-    const t = now.valueOf();
-    const hour = +hm(now).slice(0, 2);
-    const events = new Map(calendarDays(data, now).map((d) => [d.date, d.list]));
-    const nextUp = (events.get(today) || []).find((e) => !e.allDay && e.s > t);
-    const item = (cls, time, title, place = '', key = '') =>
-      `<li class="bi${cls ? ' ' + cls : ''}${key ? isNew(key) : ''}"><span class="bi-time">${time}</span>` +
-      `<span class="bi-title">${title}</span>${place ? `<span class="bi-place">${esc(place)}</span>` : ''}</li>`;
-
-    const cols = [];
-    for (let i = 0; i < 7; i++) {
-      const date = addDays(today, i);
-      const list = events.get(date) || [];
-      const items = [];
-      for (const e of list.filter((x) => x.allDay)) items.push({ sort: '', html: item('', 'All day', esc(e.title), e.location, e.key) });
-      // Dated facts. A collection this morning is old news by midday, as in binLine().
-      const bins = ok(data.bins) && Array.isArray(data.bins.collections) ? data.bins.collections : [];
-      for (const c of bins) {
-        if (c.date !== date || !c.types.length || (date === today && hour >= 12)) continue;
-        const names = c.types.length > 1 ? c.types.slice(0, -1).join(', ') + ' and ' + c.types[c.types.length - 1] : c.types[0];
-        items.push({ sort: ' ', html: item('bi-fact', 'Bins', esc(names) + ' out') });
-      }
-      const bdays = ok(data.birthdays) && Array.isArray(data.birthdays.birthdays) ? data.birthdays.birthdays : [];
-      for (const x of bdays) if (x.date === date) items.push({ sort: ' ', html: item('bi-bday', 'Birthday', esc(x.name) + (x.age ? ' turns ' + esc(x.age) : '')) });
-      const cds = ok(data.fixed) && Array.isArray(data.fixed.countdowns) ? data.fixed.countdowns : [];
-      for (const c of cds) if (c.date === date) items.push({ sort: ' ', html: item('bi-fact', 'Countdown', esc(cap(c.what))) });
-      const rotas = ok(data.rotas) && Array.isArray(data.rotas.rotas) ? data.rotas.rotas : [];
-      for (const r of rotas) if (r.date <= date && date <= r.end) items.push({ sort: ' ', html: item('bi-fact', esc(cap(r.what)), esc(cap(r.who))) });
-      // Arsenal's next match, when it falls on this day. A calendar event for the same match
-      // (the Arsenal ECAL) takes the crest instead, so the match shows once.
-      const n = ok(arsenal) && arsenal.next;
-      const k = n ? Date.parse(n.kickoff) : NaN;
-      let matchShown = !(n && ymd(k) === date);
-      const crest = `<img class="bi-crest" src="${CREST}" alt="" width="16" height="16" onerror="this.remove()">`;
-      // Timed events; in today's column the next one gets its dot and ring.
-      for (const e of list.filter((x) => !x.allDay)) {
-        let time = esc(e.time);
-        if (!matchShown && /arsenal/i.test(e.title) && Math.abs(e.s - k) < 30 * MIN) { time = crest + time; matchShown = true; }
-        if (date === today) {
-          const on = e.s <= t;
-          const next = e === nextUp;
-          let side = '';
-          if (on && e.en > e.s) side = `until ${timeOf(e.end)}`;
-          else if (next && e.s - t <= 60 * MIN) side = `in ${Math.max(1, Math.ceil((e.s - t) / MIN))} min`;
-          time = `<span class="nd${next ? ' next' : on ? ' on' : ''}"></span>${time}${side ? ` <span class="${on ? 'soon-text' : 'near-text'}">${esc(side)}</span>` : ''}`;
-        }
-        items.push({ sort: e.sort, html: item('', time, esc(e.title), e.location, e.key) });
-      }
-      // Otherwise the match on its own, with the crest. Red only while it is on.
-      if (!matchShown) {
-        const live = n.live || (k <= t && t - k < 150 * MIN);
-        const time = crest + (live ? '<span class="bi-live">Live now</span>' : esc(hm(k)));
-        items.push({ sort: live ? '00:00' : hm(k), html: item('bi-arsenal', time, esc(n.home ? `Arsenal v ${n.opponent}` : `${n.opponent} v Arsenal`), n.competition) });
-      }
-      items.sort((a, b) => (a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0));
-      const shown = items.length > BAND_MAX ? items.slice(0, BAND_MAX - 1) : items;
-      const more = items.length - shown.length;
-      cols.push(`<div class="bd${i === 0 ? ' today' : ''}"><div class="bd-head"><span class="bd-wd">${i === 0 ? 'Today' : SHORT[weekday(date)]}</span>` +
-        `<span class="bd-num">${+date.slice(8, 10)}</span></div><ul class="bd-items">${shown.map((x) => x.html).join('')}` +
-        `${more ? `<li class="bi bi-more">+${more} more</li>` : ''}</ul></div>`);
-    }
-    setHTML(box, cols.join(''));
-  }
-
-  /* ---------- Arsenal ---------- */
-  function renderArsenal(a, now) {
-    const body = $('arsenalBody');
-    if (!a) { setHTML(body, failed ? retryRow("Can't reach the hub.") : '<span class="fx-error">Loading…</span>'); return; }
-    if (!ok(a)) { body.innerHTML = `<span class="fx-error">Arsenal can't load right now</span>`; return; }
-    const n = a.next;
-    const l = a.last;
-    let main = '';
-    let when = '';
-    let live = false;
-    if (n) {
-      const k = Date.parse(n.kickoff);
-      const kd = ymd(k);
-      const inWeek = kd <= addDays(ymd(now), 6);
-      live = n.live || (k <= now && now - k < 150 * 60000);
-      when = live ? 'Live now' : (kd === ymd(now) ? 'Today' : inWeek ? SHORT[weekday(kd)] : shortDate(kd)) + ' ' + hm(k);
-      main = `<span class="fx-next">${esc(n.home ? `Arsenal v ${n.opponent}` : `${n.opponent} v Arsenal`)}</span>`;
-    } else {
-      main = '<span class="fx-next">Arsenal</span>';
-    }
-    if (l) {
-      const result = l.result + (l.pens !== null && l.pens !== undefined ? ' on penalties' : '');
-      main += `<span class="fx-sub">Last: ${esc(result)} ${esc(l.us)} to ${esc(l.them)} ${l.home ? 'v' : 'at'} ${esc(l.opponent)}</span>`;
-    } else if (!n) {
-      main += '<span class="fx-sub">No next match listed yet.</span>';
-    }
-    setHTML(body, `<div class="fx-main">${main}</div>${when ? `<span class="fx-when${live ? ' live' : ''}">${esc(when)}</span>` : ''}`);
-  }
-
-  /* ---------- The day in one sentence, under the date ----------
-   * What is on now or next today, or "Nothing more today." and what comes next; plus
-   * "Sunrise in 14 min." within 40 minutes of sunrise and "Sunset in 20 min." within 45 of sunset. */
-  const shortTitle = (s) => s.split(' at ')[0];
-  const inMin = (ms) => Math.max(1, Math.ceil(ms / MIN));
-
-  function daySentence(data, now) {
-    const t = now.valueOf();
-    const today = ymd(now);
-    const parts = [];
-    if (data) {
-      const days = calendarDays(data, now);
-      const todayList = (days.find((d) => d.date === today) || { list: [] }).list;
-      const timed = todayList.filter((e) => !e.allDay);
-      const cur = timed.find((e) => e.s <= t && e.en > t);
-      const nxt = timed.find((e) => e.s > t);
-      if (cur) parts.push(`${cur.title} until ${timeOf(cur.end)}.`);
-      else if (nxt) parts.push(nxt.s - t <= 60 * MIN ? `${nxt.title} in ${inMin(nxt.s - t)} min.` : `${nxt.title} at ${hm(nxt.s)}.`);
-      else if (todayList.length) parts.push(`${shortTitle(todayList[0].title)} today.`);
-      else {
-        parts.push('Nothing more today.');
-        const later = days.find((d) => d.date > today);
-        if (later) {
-          const e = later.list[0];
-          const when = later.date === addDays(today, 1) ? 'tomorrow' : 'on ' + DAYS[weekday(later.date)];
-          parts.push(`${shortTitle(e.title)} ${when}${e.allDay ? '' : ' at ' + hm(e.s)}.`);
-        }
-      }
-    }
-    const sun = sunLine(t);
-    if (sun) parts.push(sun + '.');
-    return parts.join(' ');
-  }
-
-  /* "Sunrise in 14 min" within 40 minutes of sunrise, "Sunset in 20 min" within 45 of sunset. */
-  function sunLine(t) {
-    const s = sunNow(t);
-    if (!s) return '';
-    const toRise = s.day.rise - t;
-    const toSet = s.day.set - t;
-    if (toRise > 0 && toRise <= 40 * MIN) return `Sunrise in ${inMin(toRise)} min`;
-    if (toSet > 0 && toSet <= 45 * MIN) return `Sunset in ${inMin(toSet)} min`;
-    return '';
-  }
-
-  /* ---------- The line under the clock (the kit, 2026-12-06) ----------
-   * The day's facts in a few words: "Bins tonight · Sam turns 40 on Friday · Lift today: Shoulders".
-   * The next event is Coming up's first row now, so it is said here only on a day with no facts. */
-  function summaryLine(data, now) {
-    const parts = [];
-    const today = ymd(now);
-    if (data) {
-      const bin = binLine(data.bins, now);
-      if (bin && bin.soon) parts.push(`Bins ${bin.when.toLowerCase()}`);
-      const away = nextAway(data.dinner, now);
-      if (away && away.date === today && !(away.start && hm(now) >= away.start)) parts.push(`Out for dinner${away.start ? ' at ' + away.start : ' tonight'}`);
-      const bdays = ok(data.birthdays) && Array.isArray(data.birthdays.birthdays) ? data.birthdays.birthdays : [];
-      const bd = bdays.map((x) => ({ x, d: daysFrom(today, x.date) })).filter((o) => o.d >= 0 && o.d <= 6).sort((a, b) => a.d - b.d)[0];
-      if (bd) {
-        const when = bd.d === 0 ? 'today' : bd.d === 1 ? 'tomorrow' : 'on ' + DAYS[weekday(bd.x.date)];
-        parts.push(bd.x.age ? `${cap(bd.x.name)} turns ${bd.x.age} ${when}` : `${cap(bd.x.name)}'s birthday ${when}`);
-      }
-      const l = data.lift;
-      if (ok(l) && l.doneToday && l.doneToday.name) parts.push(`${cap(l.doneToday.name)} done`);
-      else if (ok(l) && l.next && l.next.name && (l.today || l.nextDay === today)) parts.push(`Lift today: ${l.next.name}`);
-    }
-    if (!parts.length) return daySentence(data, now);
-    const sun = sunLine(now.valueOf());
-    if (sun) parts.push(sun);
-    return parts.join(' · ');
-  }
-
-  /* ---------- The read-outs: three tiles in the header (PC) ----------
-   * Next (what is on now, or the next thing and how long until it), Left today (with what is
-   * done), Tonight (a night out or an evening event, else Arsenal's next match this week).
-   * Rebuilt on the minute tick, so "in 29 min" counts down. Tonight never repeats Next. */
-  const placeOf = (title) => cap(String(title || 'Out').split(/\s+[-–—:]\s+/)[0].trim());
-  const dur = (ms) => { const m = inMin(ms); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
-  const readout = (k, v, s, near = false) =>
-    `<div class="ro${near ? ' ro-near' : ''}"><span class="ro-k">${esc(k)}</span><b class="ro-v">${esc(v)}</b><span class="ro-s">${esc(s)}</span></div>`;
-
-  function renderReadouts(data, now, arsenal) {
-    const box = $('readouts');
-    if (!data) { box.hidden = true; return; }
-    const t = now.valueOf();
-    const today = ymd(now);
-    const tiles = [];
-    // Next
-    const days = calendarDays(data, now);
-    const timed = ((days.find((d) => d.date === today) || { list: [] }).list).filter((e) => !e.allDay);
-    const cur = timed.find((e) => e.s <= t && e.en > t);
-    const nxt = timed.find((e) => e.s > t);
-    let nextAt = '';
-    if (cur) tiles.push(readout('Now, until', timeOf(cur.end), cur.title));
-    else if (nxt) {
-      nextAt = hm(nxt.s);
-      const left = nxt.s - t;
-      tiles.push(left <= 90 * MIN ? readout('Next, in', dur(left), `${nextAt} ${nxt.title}`, left <= 10 * MIN) : readout('Next at', nextAt, nxt.title));
-    } else {
-      const later = days.find((d) => d.date > today);
-      if (later) {
-        const e = later.list[0];
-        tiles.push(readout('Next', later.date === addDays(today, 1) ? 'Tomorrow' : DAYS[weekday(later.date)], `${e.allDay ? 'All day' : hm(e.s)} ${shortTitle(e.title)}`));
-      }
-    }
-    // Left today
-    const td = data.todos;
-    if (ok(td)) {
-      const done = td.doneToday && Number.isFinite(td.doneToday.count) ? td.doneToday.count : null;
-      tiles.push(readout('Left today', String(td.items.length), !td.items.length ? 'All clear' : done !== null ? `${done} done so far` : 'on the list'));
-    }
-    // Tonight, else Arsenal
-    const away = nextAway(data.dinner, now);
-    const evening = timed.find((e) => e.s > t && +hm(e.s).slice(0, 2) >= 17 && hm(e.s) !== nextAt);
-    const n = ok(arsenal) && arsenal.next;
-    const k = n ? Date.parse(n.kickoff) : NaN;
-    const awayOn = away && away.date === today && !(away.start && hm(now) >= away.start) && (away.start || '') !== nextAt;
-    if (awayOn) tiles.push(readout('Tonight', away.start || 'Out', placeOf(away.title)));
-    else if (evening) tiles.push(readout('Tonight', hm(evening.s), evening.title));
-    // The match already shown as Next (the calendar has it too) is not said twice.
-    else if (n && ymd(k) <= addDays(today, 6) && !(ymd(k) === today && hm(k) === nextAt)) {
-      const live = n.live || (k <= t && t - k < 150 * MIN);
-      const kd = ymd(k);
-      tiles.push(readout('Arsenal', live ? 'Live' : kd === today ? hm(k) : kd === addDays(today, 1) ? 'Tomorrow' : DAYS[weekday(kd)],
-        `${live || kd === today ? '' : hm(k) + ' '}${n.home ? `Arsenal v ${n.opponent}` : `${n.opponent} v Arsenal`}`));
-    }
-    // Energy: the dial, and Play under it while the level has a playlist (the phone has both in Start with instead)
-    if (!off('energy')) tiles.push(`<div class="ro ro-energy"><span class="ro-k">Energy</span>${dialHTML(energyLevel())}${playHTML(playNow())}</div>`);
-    box.hidden = !tiles.length;
-    box.style.setProperty('--ro', tiles.length - 1);
-    setKeep(box, tiles.join(''));
-  }
-
-  function renderSay(data, now) {
-    const el = document.querySelector('.js-say');
-    const s = summaryLine(data, now);
-    if (el.textContent !== s) el.textContent = s;
-  }
-
-  /* ---------- Footer ---------- */
+  /* ---------- Why there is no fresh answer ---------- */
   const WHY = {
     net: { mark: 'Offline', first: 'No connection yet. Try again when you have signal.', copy: 'No connection' },
     slow: { mark: 'No answer', first: 'The hub did not answer. Try again in a minute.', copy: 'The hub did not answer' },
     hub: { mark: 'Hub error', first: 'The hub has a problem. Try again in a minute.', copy: 'The hub has a problem' },
   };
-  function renderAsOf(now) {
-    const el = $('asOf');
-    const st = $('stale');
-    // No connection, no answer in time, or an answer that is an error: three different things to act on.
+
+  /* What the cover and the front say about the answer: { stale, first }, and `words` for a screen reader (#asOf). No connection, no answer in time, or an
+   * answer that is an error: three different things to act on. */
+  function asOf(now) {
     const why = WHY[failed] || WHY.net;
-    if (!last) {
-      el.textContent = failed ? why.first : 'Loading';
-      st.textContent = why.mark;
-      st.hidden = !failed;
-      return;
-    }
-    const at = last.at;
-    const when = (ymd(at) === ymd(now) ? '' : SHORT[weekday(ymd(at))] + ' ') + hm(at);
-    el.textContent = failed ? `As of ${when}. ${why.copy}, showing the last copy.` : `As of ${when}`;
-    st.textContent = `${why.mark} · as of ${when}`;
-    st.hidden = !failed;
+    if (!last) return { stale: failed ? why.mark : '', first: failed ? why.first : 'Loading…', words: failed ? why.first : '' };
+    const day = ymd(last.at);
+    const when = (day === ymd(now) ? '' : SHORT[weekday(day)] + ' ') + hm(last.at);
+    if (!failed) return { stale: '', first: '', words: `As of ${when}` };
+    return { stale: `${why.mark} · as of ${when}`, first: '', words: `As of ${when}. ${why.copy}, showing the last copy.` };
   }
 
-  /* `roll` is set only by the minute tick: then the clock's changed digits roll and the sun
-   * glides. Every other render (opening, returning, new data) sets them without motion. */
-  let lastRender = 0;
-  function render(roll = false) {
+  /* The calendar's own age, under Today's list: Odysseus sends it, and says so when it stops. */
+  function calNote(data, now) {
+    const c = data && data.calendar;
+    if (!c) return '';
+    if (!ok(c)) return "Odysseus calendar can't load right now.";
+    if (!c.sent) return 'Waiting for the first calendar from Odysseus.';
+    if (!c.stale) return '';
+    const sent = Date.parse(c.sent), day = ymd(sent);
+    return `Calendar as of ${day === ymd(now) ? '' : SHORT[weekday(day)] + ' '}${hm(sent)}. Odysseus has not sent an update since.`;
+  }
+
+  /* The skills above what the Hiscores page last showed (it writes hiscores.seen.<code>): it celebrates them, with sound. */
+  function levelUps(b) {
+    if (!ok(b) || !Array.isArray(b.skills)) return [];
+    const at = store.get('hiscores.seen.' + code);
+    return at ? b.skills.filter((s) => s.level > (Number(at[s.id]) || 1)) : [];
+  }
+
+  /* The apps along the bottom: the Worker's LINKS (they carry codes), and Lift, whose address is public. */
+  const BAR = ['To-do', 'Day', 'Kitchen', 'Lift', 'Runway', 'Feeling'];
+  function appsOf(data) {
+    const links = data && ok(data.links) && Array.isArray(data.links.links) ? data.links.links.filter((x) => x && /^https:\/\//.test(x.url)) : [];
+    const all = links.some((x) => x.name === 'Lift') ? links : [...links, { name: 'Lift', url: 'https://mellowt1.github.io/lift/' }];
+    return BAR.map((name) => all.find((x) => x.name === name)).filter(Boolean).map((x) => ({ name: x.name, url: x.url, icon: appIconSrc(x.name) }));
+  }
+
+  /* The links under a page's list (more.js names them). */
+  function pageLink(id) {
+    const c = encodeURIComponent(code);
+    if (id === 'todo') return `<a href="../todo/?c=${c}">Open To-do</a>`;
+    if (id === 'hiscores') return `<a href="hiscores/?c=${c}">Hiscores</a>`;
+    const side = { sky: ['constellation', 'Constellation'], network: ['network', 'Network'], skills: ['skills', 'Skills'], restless: ['restless', 'Restless'] }[id];
+    if (side) return off(id) ? '' : `<a href="${side[0]}/?c=${c}">${side[1]}</a>`;
+    if (id === 'read') return '<a href="#more/read">Read for you</a>';
+    const n = id === 'archive' ? archivedCount() : 0;
+    return n ? `<button type="button" data-ledger>Archived (${n})</button>` : '';
+  }
+
+  function render() {
     const now = new Date();
     const data = last && last.data;
-    roll = roll && now - lastRender < 90000;
-    lastRender = now.valueOf();
-    applyTheme();
-    renderHead(now, roll);
     const week = renderWeekView(data, now);
     renderOracleLine(!!week);
-    if (week) {
-      const el = document.querySelector('.js-say');
-      const s = weekSentence(week);
-      if (el.textContent !== s) el.textContent = s;
-    } else {
-      renderSay(data, now);
-    }
-    findFresh(data, now);
-    if (data && !seen) saveSeen(); // the first ever open: remember it, mark nothing
     renderStart(data && data.todos, now);
     renderRestless(data, now);
     renderDecide(data, now);
-    renderToday(data, now);
-    renderApps(data && data.links);
-    renderProjects(data && data.projects, now, data && data.repos, data && data.links);
     renderIntake(data && data.intake, data && data.mail, now);
     renderSpend(data && data.spend);
     renderFeed(data && data.events, now);
     renderParked(data && data.projects, now);
-    renderWaiting(waitOf(data), now);
-    renderCalendar(data, now);
+    renderWaiting(waitOf(data));
+    setText($('calNote'), calNote(data, now));
     const a = data && data.arsenal;
     const arsenal = a && !ok(a) && arsenalDirect ? arsenalDirect : a;
-    renderBand(data, now, arsenal);
-    renderReadouts(data, now, arsenal);
-    renderArsenal(arsenal, now);
-    renderLift(data && data.lift, now);
-    renderHiscores(data && data.hiscores);
-    renderTray(data);
-    renderAsOf(now);
-    if (cover) cover.render(data, arsenal, now, failed ? $('stale').textContent : '');
+    const { stale, first, words } = asOf(now);
+    setText($('asOf'), words);
+    if (cover) cover.render(data, arsenal, now, stale);
+    if (more) more.render({ data, arsenal, now, stale, first, failed, today: ymd(now), days: data ? calendarDays(data, now) : [], sleeve: cover.sleeve(),
+      levelUps: levelUps(data && data.hiscores), weekLine: week ? weekSentence(week) : '', h: help });
   }
-
-  /* ---------- The PC (1100 px and up): the tray and its panels ----------
-   * Focus (2026-11-04) put everything that is not about now along the bottom; the kit (2026-12-06)
-   * keeps every chip and dresses it: what needs Paul is a steel outline pill, the rest plain words
-   * with the figure in bold. */
-
-  /* The tray: one chip per card that is not about now, a count or a word each. A chip opens its
-   * card as a panel above the row, one at a time; the chip again, the panel's ×, Escape or a click
-   * outside closes it. Gym and Hiscores are links to their own pages. Under 1100 px the cards stay in the page. */
-  let openPanel = '';
-  function renderTray(data) {
-    const nav = $('tray');
-    if (!WIDE.matches || !data) { nav.hidden = true; setPanel(''); return; }
-    const chips = [];
-    const shown = (id) => !$(id).hidden;
-    const panel = (id, inner, cls = '') => chips.push(`<button type="button" class="tchip${cls}" data-panel="${id}" aria-expanded="${openPanel === id}" aria-controls="${id}">${inner}</button>`);
-    const link = (href, inner) => chips.push(`<a class="tchip" href="${esc(href)}">${inner}</a>`);
-    const num = (n) => `<b>${esc(n)}</b>`;
-    // The nudges first: they are about now, but not the one thing.
-    if (shown('decide')) panel('decide', 'Time to decide', ' on');
-    if (shown('restless')) panel('restless', 'Restless?', ' on');
-    const pl = playNow();
-    if (pl) chips.push(`<a class="tchip" href="${esc(pl.uri)}" data-play="dial" data-level="${pl.level}" title="${esc(pl.title)}" aria-label="Play ${esc(pl.title)} in the Spotify app">${disc(12)}Music</a>`);
-    if (shown('projects')) {
-      const p = data.projects;
-      const turn = ok(p) && Array.isArray(p.projects) ? p.projects.filter((x) => x.status === 'waiting' && !offMorning(x.name)) : [];
-      panel('projects', turn.length ? `${esc(turn[0].name)}${turn.length > 1 ? ` +${turn.length - 1}` : ''} <span class="pill">Your turn</span>` : 'Projects', turn.length ? ' on' : '');
-    }
-    const wt = waitOf(data);
-    if (shown('waiting') && wt) {
-      const open = Math.max(Number(wt.open) || 0, waitItems(wt.items).length);
-      panel('waiting', `Waiting on ${num(open)}${wt.due > 0 ? ` <span class="near-text">${esc(wt.due)} to chase</span>` : ''}`);
-    }
-    if (shown('intake')) panel('intake', `Read for you ${num($('intake').querySelectorAll('.read-row').length)}`);
-    if (shown('spend') && data.spend) panel('spend', `Claude ${num(usd(data.spend.usd))}`);
-    const l = data.lift;
-    if (shown('lift') && ok(l)) {
-      const what = l.doneToday ? (l.next ? `Next: ${l.next.name}` : `${l.doneToday.name} done`) : l.next.name;
-      link($('lift').getAttribute('href'), `<img class="chip-ico" src="icons/apps/lift.png" alt="">${esc(what)}`);
-    }
-    if (shown('hiscores')) link($('hiscores').getAttribute('href'), `<img class="chip-ico" src="icons/apps/hiscores.png" alt="">${esc($('hsNote').textContent.replace(/ waiting$/, ''))}`);
-    const feedNote = $('feedNote').textContent;
-    if (shown('feed')) panel('feed', `Lately${feedNote ? ' ' + num(feedNote) : ''}`);
-    if (shown('parked')) panel('parked', `Parked ${num($('parkList').querySelectorAll('.park').length)}`);
-    // Arsenal: the crest and the next match's day and time (Coming up has the match only when the calendar does).
-    const when = $('arsenalBody').querySelector('.fx-when');
-    panel('arsenal', `<img class="chip-ico" src="${CREST}" alt="" onerror="this.remove()">Arsenal${when ? ' ' + (when.classList.contains('live') ? `<b class="due-text">${esc(when.textContent)}</b>` : num(when.textContent)) : ''}`);
-    nav.hidden = false;
-    setKeep(nav, chips.join(''));
-    // Panels open just above the row, however many lines it takes.
-    $('app').style.setProperty('--tray-h', nav.offsetHeight + 'px');
-    // A panel whose card went away closes.
-    if (openPanel && !shown(openPanel)) setPanel('');
-  }
-
-  /* The panels (the kit's sheet): a title row with a round × (a 44 px tap), Escape closes; they glide
-   * in over 450 ms and leave in 200 ms (a fade only under reduced motion). While one leaves it keeps
-   * data-closing, so it stays drawn for its exit; it takes no clicks then. */
-  const PANELS = ['decide', 'restless', 'projects', 'waiting', 'intake', 'spend', 'feed', 'parked', 'arsenal'];
-  const X_ICON = kit('close', 20); // the kit's close, drawn as wide as the old 14 px cross
-  for (const id of PANELS) {
-    const card = $(id);
-    if (!card) continue;
-    // Arsenal's card has no head of its own: the panel gets one.
-    if (id === 'arsenal') card.insertAdjacentHTML('afterbegin', '<div class="card-head panel-head"><span class="num" role="heading" aria-level="2">Arsenal</span></div>');
-    card.insertAdjacentHTML('afterbegin', `<button type="button" class="panel-x" data-panel-close aria-label="Close">${X_ICON}</button>`);
-  }
-  let closingT = 0;
-  function setPanel(id) {
-    const was = openPanel;
-    openPanel = id;
-    const app = $('app');
-    if (id) app.dataset.open = id; else delete app.dataset.open;
-    if (id && id !== was) Views.view('panel:' + id);
-    // The one that was open leaves over the exit time (none to show when it is the same one again).
-    clearTimeout(closingT);
-    if (was && was !== id && WIDE.matches) {
-      app.dataset.closing = was;
-      closingT = setTimeout(() => { delete app.dataset.closing; }, 200);
-    } else delete app.dataset.closing;
-    for (const b of $('tray').querySelectorAll('[data-panel]')) b.setAttribute('aria-expanded', String(b.dataset.panel === id));
-  }
-  function closePanel() {
-    const id = openPanel;
-    setPanel('');
-    const b = $('tray').querySelector(`[data-panel="${id}"]`);
-    if (b) b.focus();
-  }
-  document.addEventListener('click', (e) => {
-    const chip = e.target.closest('#tray [data-panel]');
-    if (chip) { setPanel(openPanel === chip.dataset.panel ? '' : chip.dataset.panel); return; }
-    if (openPanel && e.target.closest('[data-panel-close]')) { closePanel(); return; }
-    // composedPath: a click inside the panel may rebuild (and detach) what was clicked.
-    if (openPanel && !e.composedPath().some((n) => n.id === openPanel)) setPanel('');
-  });
-  document.addEventListener('keydown', (e) => {
-    // Escape inside a form (Add one, Add in Waiting on) closes the form first, not the panel.
-    if (e.key !== 'Escape' || !openPanel || e.defaultPrevented || (e.target.closest && e.target.closest('form'))) return;
-    closePanel();
-  });
-
-  /* ---------- Gym: the routine due next in Lift's rotation, or today's workout once done ----------
-   * Lift sends paul-hub its plan and workouts (src/lift.js); the card opens Lift. */
-  const LIFT_DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
-  const ymdLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  function renderLift(l, now) {
-    const card = $('lift');
-    card.hidden = !ok(l) || (!l.next && !l.doneToday);
-    if (card.hidden) return;
-    const w = l.week || {};
-    const week = w.planned ? `${w.done} of ${w.planned} this week` : w.done ? `${w.done} this week` : '';
-    if ($('liftNote').textContent !== week) $('liftNote').textContent = week;
-    let main, sub, when;
-    if (l.doneToday) {
-      const d = l.doneToday;
-      main = `${esc(d.name)} done`;
-      sub = [d.volume ? `${d.volume.toLocaleString('en-GB')} kg` : '', d.prs ? `${d.prs} PR${d.prs === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
-      when = l.next ? `Next: ${esc(l.next.name)}` : '';
-    } else {
-      const items = l.next.items || [];
-      const up = items.filter((it) => it.up).length;
-      main = esc(l.next.name);
-      sub = [`${items.length} exercise${items.length === 1 ? '' : 's'}`, up ? `<span class="lift-up">${up} going up</span>` : ''].filter(Boolean).join(' · ');
-      const today = new Date(now);
-      const tomorrow = new Date(now + 24 * 36e5);
-      when = !l.nextDay ? '' : l.nextDay === ymdLocal(today) ? 'Today' : l.nextDay === ymdLocal(tomorrow) ? 'Tomorrow' : LIFT_DAY.format(new Date(l.nextDay + 'T12:00:00'));
-    }
-    setHTML($('liftBody'), `<div class="fx-main"><span class="fx-next">${main}</span>${sub ? `<span class="fx-sub">${sub}</span>` : ''}</div>${when ? `<span class="fx-when">${when}</span>` : ''}`);
-  }
-
-  /* ---------- Hiscores: a small OSRS skills tab; the full page is hiscores/ ----------
-   * Level ups are celebrated there, with sound; here a skill above what that page last showed
-   * (hiscores.seen.<code>, written by the page) only says "Level up waiting". */
-  function renderHiscores(h) {
-    const card = $('hiscores');
-    card.hidden = !ok(h) || !Array.isArray(h.skills);
-    if (card.hidden) return;
-    card.href = 'hiscores/?c=' + code;
-    const seen = store.get('hiscores.seen.' + code) || {};
-    const up = h.skills.filter((s) => s.level > (Number(seen[s.id]) || 1));
-    const today = h.skills.reduce((n, s) => n + (s.today || 0), 0);
-    const note = up.length === 1 ? `Level up waiting: ${up[0].name}` : up.length ? `${up.length} level-ups waiting` : today ? `+${today.toLocaleString('en-GB')} XP today` : `Total ${h.total}`;
-    if ($('hsNote').textContent !== note) $('hsNote').textContent = note;
-    $('hsNote').classList.toggle('hs-up', up.length > 0);
-    let html = '';
-    for (const s of h.skills) html += `<span class="hs-slot${up.includes(s) ? ' up' : ''}" title="${esc(s.name)}: ${s.xp.toLocaleString('en-GB')} XP"><img src="hiscores/assets/${esc(s.id)}.png" alt="${esc(s.name)}" style="max-height:22px"><b>${s.level}</b></span>`;
-    html += `<span class="hs-slot hs-total"><small>Total</small><b>${h.total}</b></span>`;
-    setHTML($('hsGrid'), html);
-  }
-  // Crossing 1100 px moves this week's facts between Today and the band.
-  if (WIDE.addEventListener) WIDE.addEventListener('change', () => render());
-
 
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-retry]');
@@ -3523,6 +2618,7 @@
       loading = false;
     }
     render();
+    if (!failed) cover.songGet(); // the hub answers: today's song too, when it is still missing
     // A Retry that failed again is ready for the next tap (its block did not change, so it was not rebuilt).
     if (failed) for (const b of document.querySelectorAll('button[data-retry]')) { b.disabled = false; b.textContent = 'Retry'; }
     directArsenal();
@@ -3536,41 +2632,25 @@
     self.MorningArsenal.load().then((b) => { arsenalDirect = b; render(); }).catch(() => {});
   }
 
-  /* ---------- First light: the day's first open, once per device per day ----------
-   * The head, then the line and the cards fade in (opacity only, the kit's 450 ms), then everything holds. */
-  const ENTERED = 'morning.enteredOn';
-  const calm = () => !!(self.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-
-  function firstLight() {
-    const today = ymd(new Date());
-    if (store.get(ENTERED) === today) return;
-    store.set(ENTERED, today);
-    if (calm()) return;
-    const root = document.documentElement;
-    root.classList.add('first');
-    setTimeout(() => root.classList.remove('first'), 1200);
-  }
-
   /* ---------- The minute ----------
    * The tick lands just after each minute turns, so the clock is never late. */
   let tickT = 0;
-  let visibleSince = Date.now();
   function tick() {
     clearTimeout(tickT);
-    if (!document.hidden) {
-      // A screen left open all day refreshes its "last looked" every 30 minutes.
-      if (seen && Date.now() - Math.max(seen.at, visibleSince) > SEEN_EVERY) saveSeen();
-      render(true);
-    }
+    if (!document.hidden) render();
     tickT = setTimeout(tick, 60000 - (Date.now() % 60000) + 30);
   }
 
-  cover = self.MorningCover.make({
-    $, API, code, store, hubFetch, kit, esc, setHTML, ok, ymd, addDays, calendarDays, deviceKind, render,
+  // What the cover and the page behind More borrow from here.
+  help = {
+    $, API, code, store, hubFetch, kit, esc, setHTML, ok, ymd, hm, addDays, deviceKind, render, chipName, offMorning, appIconSrc,
     dateLine: (d) => `${DAYS[weekday(d)]} ${+d.slice(8, 10)} ${MONTHS[+d.slice(5, 7) - 1]}`,
+    dayWord: self.MorningMore.dayWord,
     open: (uri) => { location.href = uri; }, // the Spotify app, on this device
-  });
-  firstLight();
+    apps: appsOf, link: pageLink, viewed: (id) => Views.view('panel:' + id),
+  };
+  cover = self.MorningCover.make(help);
+  more = self.MorningMore.make(help);
   render();
   load();
   energyGet();
@@ -3579,16 +2659,14 @@
   oracleGet();
   tick();
 
-  // Data every ten minutes and on return. Hiding the page is "the last look".
+  // Data every ten minutes and on return.
   setInterval(() => { if (!document.hidden) load(); }, REFRESH);
   // The energy level, the dread timer, Time to decide and the Oracle's question every minute and on
   // return (Paul's choice), so a tap in To-do or Day shows here.
   setInterval(() => { if (!document.hidden) { energyGet(); dreadGet(); archiveGet(); oracleGet(); } }, ENERGY_EVERY);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { saveSeen(); return; }
-    visibleSince = Date.now();
+    if (document.hidden) return;
     cover.back();
-    firstLight();
     render();
     load();
     energyGet();
@@ -3597,7 +2675,6 @@
     oracleGet();
     tick();
   });
-  addEventListener('pagehide', saveSeen);
   addEventListener('online', load);
 
   if ('serviceWorker' in navigator && (!isLocal || params.get('sw') === '1')) {
@@ -3610,7 +2687,7 @@
     const typed = 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="button"]):not([type="submit"]), textarea';
     const onScreen = (el) => el.getClientRects().length > 0;
     // The Sunday question's box is always open; it counts once something is typed in it.
-    const inUse = () => !!document.querySelector('dialog[open]') || !!$('app').dataset.open
+    const inUse = () => cover.playing() || !!document.querySelector('dialog[open]')
       || [...document.querySelectorAll('form')].some((f) => f.id !== 'orForm' && onScreen(f))
       || [...document.querySelectorAll(typed)].some((el) => el.value.trim())
       || [...document.querySelectorAll('.park-toast')].some(onScreen);
@@ -3620,7 +2697,7 @@
       if (!reloadDue || !document.hidden || inUse()) return;
       let at = 0;
       try { at = Number(sessionStorage.getItem(RELOADED)) || 0; } catch (e) { /* blocked */ }
-      if (Date.now() - at < MIN) return; // never twice in a row
+      if (Date.now() - at < 60000) return; // never twice in a row
       reloadDue = false;
       try { sessionStorage.setItem(RELOADED, String(Date.now())); } catch (e) { /* blocked */ }
       location.reload();

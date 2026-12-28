@@ -1,8 +1,9 @@
-// The cover with a made-up hub: the song, the news lines, the first thing, More and back, playing and
-// stopping, a new day, no song, offline. Every value is made up; the real hub is never called.
+// The cover with a made-up hub: the song, yesterday's win, what is coming up, the quote, More and back,
+// playing and stopping, a reload while it plays, a new day, no song, offline, the colours of every sleeve.
+// Every value is made up; the real hub is never called.
 //   PORT=8143 npm run serve, then: APP=http://localhost:8143/morning/ npm run cover-check
 import { chromium } from 'playwright';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const CODE = 'abcdefgh23456789';
 const BASE = process.env.APP || 'http://localhost:8080/morning/';
@@ -13,7 +14,8 @@ const check = (ok, what) => { n++; if (!ok) fails++; console.log((ok ? 'ok: ' : 
 const URI = 'spotify:track:0000000000000000000001';
 const song = (over = {}) => ({ uri: URI, title: 'Lovely Day', artist: 'Bill Withers', cover: null, url: 'https://open.spotify.com/track/0000000000000000000001', ms: 200000, ...over });
 const data = (over = {}) => ({
-  now: '2026-12-22T07:00:00Z', todos: { items: [{ text: 'Water the plants' }] },
+  now: '2026-12-22T07:00:00Z', todos: { items: [{ text: 'Water the plants' }], yesterday: { count: 5, items: [] } },
+  dinner: { away: [{ date: '2026-12-24', title: 'Cafe Made Up - dinner', start: '19:30' }] },
   calendar: { events: [
     { title: 'Take vitamins', start: '2026-12-22T09:00:00+01:00', end: '2026-12-22T09:00:00+01:00' }, { title: 'Take vitamins', start: '2026-12-23T09:00:00+01:00', end: '2026-12-23T09:00:00+01:00' },
     { title: 'Dentist', start: '2026-12-22T10:30:00+01:00', end: '2026-12-22T11:00:00+01:00' }] },
@@ -56,21 +58,69 @@ async function open({ d = data(), s = { date: '2026-12-22', song: song() }, play
   await page.route('**/site.**espn.com/**', (r) => r.abort());
   await page.goto(BASE + '?c=' + CODE + hash);
   await page.waitForTimeout(500);
-  t.see = () => page.evaluate(() => { const v = (id) => { const e = document.getElementById(id); return e && e.getClientRects().length ? e.innerText.trim() : null; }; return { cover: !document.getElementById('cover').hidden, app: !document.getElementById('app').hidden, title: v('cvTitle'), artist: v('cvArtist'), news: [...document.querySelectorAll('#cvNew li')].map((x) => x.innerText.trim()), first: v('cvFirst'), quote: v('cvQuote'), who: v('cvWho'), date: v('cvDate'), stale: v('cvStale'), say: v('cvSay'), connect: v('cvConnect'), state: document.getElementById('cover').dataset.play, label: document.getElementById('cvPlay').getAttribute('aria-label'), wide: document.documentElement.scrollWidth > innerWidth, tall: document.documentElement.scrollHeight > innerHeight }; });
+  t.see = () => page.evaluate(() => {
+    const v = (id) => { const e = document.getElementById(id); return e && e.getClientRects().length ? e.innerText.trim() : null; };
+    const r = (id) => document.getElementById(id).getBoundingClientRect();
+    return { cover: !document.getElementById('cover').hidden, app: !document.getElementById('app').hidden, hi: v('cvHi'), date: v('cvDate'), title: v('cvTitle'), artist: v('cvArtist'),
+      word: v('cvPlayWord'), label: document.getElementById('cvPlay').getAttribute('aria-label'), state: document.getElementById('cover').dataset.play,
+      quote: v('cvQuote'), who: v('cvWho'), lines: (v('cvLines') || '').split('\n').filter(Boolean), go: [...document.querySelectorAll('#cvLines a')].map((a) => a.getAttribute('href')).join(),
+      connect: v('cvConnect'), say: v('cvSay'), stale: v('cvStale'), at: v('cvNow'), left: v('cvLeft'), moves: getComputedStyle(document.querySelector('.orb')).animationPlayState + ' ' + getComputedStyle(document.querySelector('.orb')).animationName,
+      playH: r('cvPlay').height, playSeen: r('cvPlay').bottom <= innerHeight, wide: document.documentElement.scrollWidth > innerWidth, tall: document.documentElement.scrollHeight > innerHeight + 1 };
+  });
   t.shot = (name) => page.screenshot({ path: fileURLToPath(new URL(name + '.png', OUT)) });
   return t;
 }
+
+// The words, without a page.
 {
+  await import('../app/cover.js');
+  const C = globalThis.MorningCover;
+  const h = { ok: (x) => !!x && !x.error, ymd: (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' }), hm: (d) => new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }),
+    addDays: (d, k) => new Date(Date.parse(d) + k * 864e5).toISOString().slice(0, 10), dayWord: (d, today) => (d === today ? 'today' : 'on another day') };
+  const now = new Date('2026-12-22T08:00:00+01:00');
+  check(C.winOf({ lift: { last: { date: '2026-12-21', volume: 8200 } }, todos: { yesterday: { count: 5 } } }, null, now, h) === 'You lifted 8,200 kg yesterday', 'the win: a workout first');
+  check(C.winOf({ todos: { yesterday: { count: 1 } } }, null, now, h) === 'You finished one thing yesterday', 'the win: one thing');
+  check(C.winOf({ lift: { error: 'x' }, todos: { error: 'x' } }, null, now, h) === '', 'the win: nothing known, nothing said');
+  const match = (kickoff) => ({ next: { opponent: 'Fictional Rovers', home: true, kickoff } });
+  check(C.aheadOf({}, match('2026-12-22T07:00:00+01:00'), now, h).text === 'Arsenal are playing now', 'ahead: during the match');
+  check(C.aheadOf({}, match('2026-12-30T20:00:00+01:00'), now, h) === null, 'ahead: more than a week away says nothing');
+  check(C.shortTitle('Lovely Day - 2012 Remaster') === 'Lovely Day' && C.shortTitle('Go (feat. Somebody)') === 'Go' && C.shortTitle('Live - Forever') === 'Live - Forever', 'a tidy title, only the additions go');
+  const px = (r, g, b2) => Uint8ClampedArray.from(Array.from({ length: 64 }, () => [r, g, b2, 255]).flat());
+  check(Math.abs(C.hueOf(px(255, 0, 0)) - 29) < 3 && Math.abs(C.hueOf(px(0, 0, 255)) - 264) < 3 && C.hueOf(px(90, 90, 90)) === 260, 'the hue of a red, a blue and a grey sleeve');
+}
+const browserPart = async (fn) => { try { await fn(); } catch (e) { check(false, String(e.message).split('\n')[0]); } };
+// Every sleeve colour: the words read at 4.5:1 on the ground, the button's too.
+await browserPart(async () => {
+  const page = await browser.newPage();
+  const low = await page.evaluate(([src]) => {
+    (0, eval)(src);
+    const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const rgb = (v) => { c.fillStyle = v; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+    const L = (v) => { const [r, g, b] = rgb(v).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const ratio = (a, b) => (Math.max(L(a), L(b)) + 0.05) / (Math.min(L(a), L(b)) + 0.05);
+    const out = {};
+    for (let hue = 0; hue < 360; hue += 3) {
+      const p = MorningCover.palette(hue);
+      const all = { ground: ratio(p.ink, p.ground), button: ratio(p.paper, p.ink), bar: ratio('#FFFFFF', p.dark), tint: ratio('#15161A', p.tint) };
+      for (const k in all) if (!out[k] || all[k] < out[k][0]) out[k] = [Math.round(all[k] * 10) / 10, hue];
+    }
+    return out;
+  }, [readFileSync(new URL('../app/cover.js', import.meta.url), 'utf8')]);
+  check(Object.values(low).every(([x]) => x >= 4.5), 'every sleeve colour reads at 4.5:1 (lowest and its hue): ' + JSON.stringify(low));
+  await page.close();
+});
+await browserPart(async () => {
   const t = await open(); let v = await t.see();
   check(v.cover && !v.app, 'Morning opens on the cover');
-  check(v.title === 'Lovely Day' && v.artist === 'Bill Withers' && v.date === 'Tuesday 22 December', 'the song, the artist and the date');
-  check(JSON.stringify(v.news) === JSON.stringify(['Arsenal beat Fictional Rovers 2–0', 'A letter from the bank']), 'two new things, no task, nothing old: ' + v.news.join(' | '));
+  check(v.title === 'Lovely Day' && v.artist === 'Bill Withers' && /^Good morning/.test(v.hi) && v.date === 'Tuesday 22 December', 'the song, the artist, the greeting and the date');
+  check(v.lines.join(' | ') === 'You finished five things yesterday | Dinner at Cafe Made Up on Thursday, 19:30' && v.go === '#more/home', 'yesterday\'s win and what is coming up, no task, no news: ' + v.lines.join(' | '));
   const quote = v.quote; check(!!v.quote && !!v.who, 'a quote and who said it: ' + v.quote);
-  check(v.first === 'Dentist, 10:30', 'the first appointment, not the daily routine: ' + v.first);
-  check(!v.wide && !v.tall, 'fits 1440 x 900 without scrolling');
+  check(!v.wide && !v.tall && v.playH >= 44 && v.word === 'Start the day' && v.label === 'Start the day: play Lovely Day', 'fits 1440 x 900 without scrolling, one big button');
+  check(/^paused/.test(v.moves), 'nothing moves until the song plays: ' + v.moves);
   await t.shot('cover-pc');
   await t.page.click('#cvPlay'); await t.page.waitForTimeout(150); await t.page.clock.runFor(1200); await t.page.waitForTimeout(100); v = await t.see();
-  check(v.state === 'on' && v.label === 'Pause Lovely Day', 'Play: the record turns once the hub says it plays');
+  check(v.state === 'on' && v.label === 'Pause Lovely Day' && v.word === 'Pause' && /^running/.test(v.moves), 'Start the day: the colour moves once the hub says it plays');
+  check(v.at === '2:20' && v.left === '-1:00', 'the bar says how far the song is: ' + v.at + ' ' + v.left);
   check(t.calls.includes('play:{"kind":"computer"}'), 'Play asks for this PC');
   await t.shot('cover-pc-playing');
   t.end = { ended: false, left: 20000 };
@@ -79,43 +129,50 @@ async function open({ d = data(), s = { date: '2026-12-22', song: song() }, play
   t.end = { ended: true }; await t.page.clock.runFor(18500); await t.page.waitForTimeout(100);
   check((await t.see()).state === 'off', 'after the song it stops');
   await t.page.click('#cvPlay'); await t.page.waitForTimeout(150); await t.page.clock.runFor(1200); await t.page.waitForTimeout(100);
-  await t.page.click('#cvPlay'); await t.page.waitForTimeout(100);
-  check((await t.see()).state === 'off' && t.calls.at(-1) === 'pause', 'Pause pauses Spotify');
+  await t.page.reload(); await t.page.waitForTimeout(500);
+  check((await t.see()).state === 'on', 'a reload finds the song still playing');
   await t.page.click('#cvMore'); await t.page.waitForTimeout(200); v = await t.see();
   check(!v.cover && v.app, 'More opens the rest of Morning');
-  await t.shot('cover-more');
+  const mp = await t.page.evaluate(() => ({ shown: document.querySelector('.mp').getClientRects().length > 0, title: document.querySelector('.mp .js-title').textContent, label: document.querySelector('.mp .js-play').getAttribute('aria-label') }));
+  check(mp.shown && mp.title === 'Lovely Day' && mp.label === 'Pause Lovely Day', 'the same song along the bottom, playing on');
+  await t.page.click('.mp .js-play'); await t.page.waitForTimeout(100);
+  check((await t.see()).state === 'off' && t.calls.at(-1) === 'pause', 'Pause there pauses Spotify');
   await t.page.goBack(); await t.page.waitForTimeout(200); check((await t.see()).cover, 'Back returns to the cover');
-  await t.page.click('#cvMore'); await t.page.click('#cvBack'); await t.page.waitForTimeout(200); check((await t.see()).cover, 'Cover returns to the cover');
   check(!t.errors.length, 'no script errors ' + t.errors.join());
   const store = await t.ctx.storageState(); await t.ctx.close();
-  const same = await open({ store }); check((await same.see()).news.length === 2, 'the same lines all day'); await same.ctx.close();
-  const next = await open({ store, at: '2026-12-23T08:00:00+01:00', s: { date: '2026-12-23', song: song({ title: 'Another One' }) } }); v = await next.see();
-  check(v.title === 'Another One' && v.news.join() === 'Nick checked in' && v.quote && v.quote !== quote, 'the next day: a new song and quote, no line twice, no headline, no vacancy: ' + v.news.join(' | ')); await next.ctx.close();
-}
-{
+  const next = await open({ store, at: '2026-12-23T18:30:00+01:00', s: { date: '2026-12-23', song: song({ title: 'Another One' }) } }); v = await next.see();
+  check(v.title === 'Another One' && v.quote && v.quote !== quote && /^Good evening/.test(v.hi) && v.lines[1] === 'Dinner at Cafe Made Up tomorrow, 19:30', 'the next day: a new song and quote, good evening, tomorrow: ' + v.lines.join(' | ')); await next.ctx.close();
+});
+await browserPart(async () => {
   const t = await open({ play: { ok: false, why: 'premium' } });
   await t.page.click('#cvPlay'); await t.page.waitForTimeout(200); const v = await t.see();
   check(v.state === 'off' && /Premium/.test(v.say), 'a refused play says why'); await t.ctx.close();
-}
-{
+});
+await browserPart(async () => {
   const t = await open({ hash: '#more' });
   await t.page.clock.setFixedTime(new Date('2026-12-23T08:00:00+01:00'));
   await t.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await t.page.waitForTimeout(300);
   check((await t.see()).cover, 'left open overnight on the rest: the new day opens on the cover'); await t.ctx.close();
-}
-{
-  const t = await open({ s: { date: '2026-12-22', song: null, why: 'connect again' }, d: data({ arsenal: { error: 'x' }, intake: { error: 'x' }, events: null, news: { error: 'x' }, calendar: { events: [] } }) }); const v = await t.see();
-  check(!v.title && /Connect Spotify/.test(v.connect) && !v.news.length && !v.first && !!v.quote, 'no song, no news, no appointment: just the quote');
+});
+await browserPart(async () => {
+  const t = await open({ motion: 'reduce' });
+  await t.page.click('#cvPlay'); await t.page.waitForTimeout(150); await t.page.clock.runFor(1200); await t.page.waitForTimeout(100); const v = await t.see();
+  check(v.state === 'on' && !/^running (?!none)/.test(v.moves), 'Reduce Motion: it plays, nothing moves: ' + v.moves); await t.ctx.close();
+});
+await browserPart(async () => {
+  const t = await open({ s: { date: '2026-12-22', song: null, why: 'connect again' }, d: data({ arsenal: { error: 'x' }, todos: { error: 'x' }, dinner: null, calendar: { events: [] } }) }); const v = await t.see();
+  check(!v.title && /Connect Spotify/.test(v.connect) && !v.lines.length && !!v.quote, 'no song and nothing to say: just the quote');
   check(!t.errors.length, 'no script errors ' + t.errors.join()); await t.shot('cover-quiet'); await t.ctx.close();
-}
-{
+});
+await browserPart(async () => {
   const t = await open({ hub: false }); const v = await t.see();
-  check(v.cover && !v.title && !!v.stale && !t.errors.length, 'no hub: the plain sleeve, and it says so: ' + v.stale); await t.ctx.close();
-}
+  check(v.cover && !v.title && !!v.stale && !t.errors.length, 'no hub: the quote, and it says so: ' + v.stale); await t.ctx.close();
+});
 for (const [name, view] of [['cover-laptop', { width: 1280, height: 720 }], ['cover-phone', { width: 390, height: 844 }], ['cover-tablet', { width: 900, height: 700 }]]) {
   const t = await open({ view, at: LONGEST + 'T08:00:00+01:00', s: { date: LONGEST, song: song({ title: 'The Longest Possible Name for a Song About Mornings - 2012 Remaster', artist: 'Somebody With a Long Name, Another' }) }, d: data({ calendar: { events: [{ title: 'Dentist', start: LONGEST + 'T10:30:00+01:00', end: LONGEST + 'T11:00:00+01:00' }] }, arsenal: { last: { opponent: 'Fictional Rovers', us: 2, them: 0, result: 'Won', kickoff: LONGEST + 'T02:00:00Z' } }, intake: { recent: [{ id: 'r9', at: LONGEST + 'T03:00:00Z', summary: 'A letter from the bank' }] } }) }); const v = await t.see();
   check(!v.wide && v.title === 'The Longest Possible Name for a Song About Mornings', name + ': no sideways scroll, a tidy title');
-  if (name === 'cover-laptop') check(!v.tall, 'fits 1280 x 720 without scrolling');
+  if (name !== 'cover-tablet') check(!v.tall, name + ': fits without scrolling');
+  check(v.playSeen && v.playH >= 44, name + ': the button is on the screen');
   await t.shot(name); await t.ctx.close();
 }
 await browser.close();

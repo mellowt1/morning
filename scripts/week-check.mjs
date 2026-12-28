@@ -213,8 +213,8 @@ async function open(viewport, { dark = false, now = SUNDAY, empty = false, dread
   });
   page.on('console', (m) => consoleLines.push(m.text()));
   await page.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + '?c=' + CODE + (on ? '&on=' + on : '') + '#more');
-  await page.waitForFunction(() => document.querySelector('.js-say').textContent.length > 0);
+  await page.goto(BASE + '?c=' + CODE + (on ? '&on=' + on : '') + '#more/week');
+  await page.waitForFunction(() => document.getElementById('asOf').textContent.length > 0);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
   return { page, ctx, w, errors };
@@ -224,9 +224,9 @@ const texts = (page, sel) => page.$$eval(sel, (els) => els.map((e) => e.textCont
 
 for (const [name, viewport, dark] of [['week-pc', { width: 1440, height: 1000 }, false], ['week-phone', { width: 390, height: 844 }, true]]) {
   const { page, ctx, w, errors } = await open(viewport, { dark });
-  check(await shown(page, '#weekView') && !(await shown(page, '.cols')), name + ': Sunday opens on the Week view');
-  check(await page.textContent('#wkLabel') === 'Week 42 · 12 to 18 Oct', name + ': label ' + await page.textContent('#wkLabel'));
-  check(await page.textContent('.js-say') === '7 done this week. 6 things have gone quiet. 2 flagged tasks are still open.', name + ': sentence ' + await page.textContent('.js-say'));
+  check(await shown(page, '#weekView') && !(await shown(page, '#front')), name + ': Sunday opens on the Week view');
+  check(await page.textContent('#stPic') === '42', name + ': the picture is the week number');
+  check(await page.textContent('#stH') === '7 done this week. 6 things have gone quiet. 2 flagged tasks are still open.', name + ': sentence ' + await page.textContent('#stH'));
   check((await texts(page, '#weekView .num')).join('|') === 'One question about Week 42|Your week|The mirror|Energy this week|Spare energy this week|Biggest lies this week|Let go this week|Waiting on|What Claude learned|01 Done this week|02 Still this week|03 Gone quiet|04 New vacancies|05 Next week', name + ': the Oracle\'s question, Your week, the mirror, energy, spare energy, biggest lies, let go, waiting on, the lessons, then five cards in order');
   // 02 Still this week: the flagged tasks still open, Keep for next week or Unflag (with Undo).
   check((await texts(page, '#wkFlag .park-what')).join('|') === 'Book the flights|Call the plumber', name + ': still this week lists the flagged tasks, clean names');
@@ -256,7 +256,7 @@ for (const [name, viewport, dark] of [['week-pc', { width: 1440, height: 1000 },
   // Biggest lies: name, "dreaded N" in amber condensed, "took N min"; three tiles (– with no ratings); the footer.
   const lies = await page.$$eval('#wkLies .dr-lie', (els) => els.map((e) => [...e.children].map((c) => c.textContent.trim()).join('|')).join(' / '));
   check(lies === 'Call the insurance about the claim|dreaded 5|took 6 min / Book the car service|dreaded 4|took 12 min', name + ': biggest lies rows: ' + lies);
-  check(await page.$eval('#wkLies .dr-dread', (e) => getComputedStyle(e).color === 'rgb(138, 83, 0)' && /Geist/.test(getComputedStyle(e).fontFamily)), name + ': dreaded N is amber, Geist');
+  check(await page.$eval('#wkLies .dr-dread', (e) => getComputedStyle(e).color === 'rgb(138, 83, 0)' && /Instrument Sans/.test(getComputedStyle(e).fontFamily)), name + ': dreaded N is amber, Geist');
   const dtiles = await page.$$eval('#wkDreadLevels .dr-tile', (els) => els.map((e) => e.querySelector('.dr-k').textContent + ' ' + (e.querySelector('.dr-v [aria-hidden]') ? '–' : e.querySelector('.dr-v').textContent)).join(', '));
   check(dtiles === 'Wired 2.5, Normal 3.0, Drained –' && await page.textContent('#wkDreadLevels .sr') === 'no ratings', name + ': average dread tiles: ' + dtiles);
   check(await page.textContent('#wkDreadFoot') === 'From 9 started tasks. Skipped this week: 6 (Not this one, snoozes, moved out of Today).', name + ': dread footer: ' + await page.textContent('#wkDreadFoot'));
@@ -381,11 +381,13 @@ for (const [name, viewport, dark] of [['week-pc', { width: 1440, height: 1000 },
   check(await page.textContent('#wkToast span') === 'Moved to the top of Soon.', name + ': toast after Do this week');
   check(w.posts.join() === 'delete,later1,undo,soon', name + ': Worker got ' + w.posts);
 
-  // The switch: Today shows the usual cards, Week comes back.
-  await page.click('#viewSwitch [data-view="today"]');
-  check(await shown(page, '.cols') && !(await shown(page, '#weekView')) && await shown(page, '#viewSwitch'), name + ': Today shows the usual page, switch stays');
-  await page.click('#viewSwitch [data-view="week"]');
-  check(await shown(page, '#weekView'), name + ': Week comes back');
+  // Back: the front, with a way to the week in the hero.
+  await page.click('#stBack');
+  await page.waitForTimeout(150);
+  check(await shown(page, '#front') && !(await shown(page, '#weekView')), name + ': Back shows the front');
+  await page.click('#heroActs a[href="#more/week"]');
+  await page.waitForTimeout(150);
+  check(await shown(page, '#weekView'), name + ': Your week opens it again');
   check(errors.length === 0, name + ': no page errors ' + errors.join('; '));
   await ctx.close();
 }
@@ -393,7 +395,7 @@ for (const [name, viewport, dark] of [['week-pc', { width: 1440, height: 1000 },
 {
   const { page, ctx, errors } = await open({ width: 390, height: 844 }, { empty: true });
   check((await texts(page, '#weekView .row.empty')).join('|') === 'Nothing ticked off this week. Next week is a fresh one.|Nothing flagged is left. Flag tasks for the week in To-do.|Nothing has gone quiet. Every open task moved in the last two weeks.|No new vacancies this week.|Nothing in Day for next week yet.', 'empty: every card says so in a line');
-  check(await page.textContent('.js-say') === 'A quiet week. Nothing to clear up.', 'empty: sentence');
+  check(await page.textContent('#stH') === 'A quiet week. Nothing to clear up.', 'empty: sentence');
   check(!(await shown(page, '#wkParaCard')), 'empty: no Your week card before it is written');
   check(!(await shown(page, '#wkMirrorCard')), 'empty: no mirror card before it is written');
   check(!(await shown(page, '#wkLessonsCard')), 'empty: no lessons card without rules');
@@ -474,13 +476,13 @@ for (const [name, viewport] of [['week-pc-archive-one', { width: 1440, height: 1
     const pc = viewport.width >= 1100;
     const { page, ctx, w, errors } = await open(viewport);
     let s = await ostate(page);
-    check(s.shown && s.first === 'orCard' && s.bg === 'rgb(255, 255, 255)', name + ': a white card at the very top of the Week view: ' + JSON.stringify({ first: s.first, bg: s.bg }));
+    check(s.shown && s.first === 'orCard', name + ': the question at the very top of the Week view: ' + JSON.stringify({ first: s.first, bg: s.bg }));
     check(s.head === 'One question about Week 42' && s.level === '2' && s.past === 'Past weeks ›' && s.pastHref === 'oracle/?c=' + CODE,
       name + ': the heading and Past weeks: ' + JSON.stringify({ head: s.head, past: s.past, href: s.pastHref }));
     check(s.q === ORACLE_Q && s.qSize === (pc ? '30px' : '24px') && s.qWeight === '500' && s.qMax === '900px', name + ': the question in large type: ' + JSON.stringify({ size: s.qSize, weight: s.qWeight, max: s.qMax }));
     check(s.form && s.label === 'Your answer' && s.labelFor === 'orText' && s.rows === 3 && s.max === 1000 && s.ph === 'A sentence or two is enough',
       name + ': Your answer, 3 rows, 1000 characters, the placeholder: ' + JSON.stringify({ label: s.label, rows: s.rows, max: s.max, ph: s.ph }));
-    check(s.btns.join() === 'Save answer,Not this week' && s.saveFill === 'oklch(0.53 0.15 252)', name + ': Save answer (steel: it needs Paul) and Not this week: ' + JSON.stringify({ btns: s.btns, fill: s.saveFill }));
+    check(s.btns.join() === 'Save answer,Not this week' && s.saveFill === 'oklch(0.27 0.085 260)', name + ': Save answer (navy: it needs Paul) and Not this week: ' + JSON.stringify({ btns: s.btns, fill: s.saveFill }));
     check(!s.line && !s.overflow && (pc || s.targets.every((x) => x >= 44)), name + ': no line over the Week view, nothing sideways, 44 px on the phone: ' + JSON.stringify({ line: s.line, targets: s.targets }));
     await page.locator('#orCard').screenshot({ path: file(name + '-open') });
     if (pc) await page.screenshot({ path: file(name), fullPage: true });
@@ -566,22 +568,11 @@ for (const [name, viewport] of [['week-pc-archive-one', { width: 1440, height: 1
     check(!s.shown && s.first === 'wkParaCard' && !s.line, 'oracle ' + what + ': no card, Your week first, no line: ' + JSON.stringify({ shown: s.shown, first: s.first }));
     await ctx.close();
   }
-  // Sunday's Today: the line under the header has the open question; back on Week it goes.
-  {
-    const { page, ctx, w } = await open({ width: 1440, height: 1000 });
-    await page.click('#viewSwitch [data-view="today"]');
-    await page.waitForTimeout(100);
-    let s = await ostate(page);
-    check(s.line && s.lineQ === ORACLE_Q && w.oracleGets >= 1, 'oracle: Sunday\'s Today shows the line: ' + JSON.stringify({ line: s.line, gets: w.oracleGets }));
-    await page.click('#viewSwitch [data-view="week"]');
-    await page.waitForTimeout(100);
-    s = await ostate(page);
-    check(!s.line && s.shown, 'oracle: back on Week, the card and no line');
-    await ctx.close();
-  }
   // Monday: the line, and no card.
   {
     const { page, ctx, errors } = await open({ width: 1440, height: 1000 }, { now: MONDAY });
+    await page.click('#heroActs a[href="#more/todo"]');
+    await page.waitForTimeout(150);
     const s = await ostate(page);
     check(s.line && s.lineQ === ORACLE_Q && !s.shown, 'oracle: Monday has the line, no card');
     check(errors.length === 0, 'oracle Monday: no page errors ' + errors.join('; '));
@@ -611,7 +602,7 @@ for (const [name, viewport] of [['off-pc', { width: 1440, height: 1000 }], ['off
 }
 {
   const { page, ctx, errors } = await open({ width: 1440, height: 1000 }, { now: MONDAY });
-  check(!(await shown(page, '#viewSwitch')) && !(await shown(page, '#weekView')) && await shown(page, '.cols'), 'Monday: no switch, the usual page');
+  check(!(await shown(page, '#weekView')) && await shown(page, '#front') && !(await page.$('#heroActs a[href="#more/week"]')), 'Monday: no week, the front');
   check(errors.length === 0, 'Monday: no page errors ' + errors.join('; '));
   await ctx.close();
 }

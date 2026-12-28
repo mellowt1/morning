@@ -559,18 +559,18 @@ for (const how of [503, 404, 400]) {
     return r.fulfill({ status: 503, json: { error: 'mocked' }, headers: CORS });
   });
   await page.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + '?c=' + CODE + '#more');
-  await page.waitForFunction(() => !document.getElementById('feed').hidden, null, { timeout: 5000 }).catch(() => {});
+  await page.goto(BASE + '?c=' + CODE + '#more/projects');
+  await page.waitForFunction(() => document.querySelector('#stLinks a'), null, { timeout: 5000 }).catch(() => {});
   const link = await page.evaluate(() => {
-    const a = document.getElementById('feedSky');
+    const a = document.querySelector('#stLinks a[href^="constellation/"]');
     if (!a) return null;
     const r = a.getBoundingClientRect();
-    return { href: a.getAttribute('href'), text: a.textContent.replace(/\s+/g, ' ').trim(), h: r.height, inRow: !!a.closest('#apps .apps-more'), cls: a.className };
+    return { href: a.getAttribute('href'), text: a.textContent.replace(/\s+/g, ' ').trim(), h: r.height, inRow: !!a.closest('#stLinks'), cls: a.className };
   });
-  check(link && link.href === 'constellation/?c=' + CODE && link.text === 'Constellation' && link.inRow && /apps-side/.test(link.cls), 'Morning: Constellation at the end of the apps row (since the declutter, 2026-11-04): ' + JSON.stringify(link));
+  check(link && link.href === 'constellation/?c=' + CODE && link.text === 'Constellation' && link.inRow, 'Morning: Constellation under Projects: ' + JSON.stringify(link));
   await page.waitForTimeout(1600); // the day's first open plays a one-second entrance
-  await page.locator('#apps').screenshot({ path: file('sky-lately-link') });
-  await page.click('#feedSky');
+  await page.locator('#stLinks').screenshot({ path: file('sky-lately-link') });
+  await page.click('#stLinks a[href^="constellation/"]');
   await page.waitForURL(/constellation\/\?c=/);
   await page.waitForTimeout(300);
   check((await page.title()) === 'Constellation' && (await page.locator('.star-btn').count()) === 10, 'Morning: the link opens the Constellation with the code');
@@ -585,9 +585,9 @@ for (const how of [503, 404, 400]) {
     return r.fulfill({ status: 503, json: { error: 'mocked' }, headers: CORS });
   });
   await page.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + '?c=' + CODE + '#more');
-  await page.waitForFunction(() => !document.getElementById('feed').hidden, null, { timeout: 5000 }).catch(() => {});
-  const h = await page.evaluate(() => { const a = document.getElementById('feedSky'); return a ? Math.round(a.getBoundingClientRect().height) : 0; });
+  await page.goto(BASE + '?c=' + CODE + '#more/projects');
+  await page.waitForFunction(() => document.querySelector('#stLinks a'), null, { timeout: 5000 }).catch(() => {});
+  const h = await page.evaluate(() => { const a = document.querySelector('#stLinks a[href^="constellation/"]'); return a ? Math.round(a.getBoundingClientRect().height) : 0; });
   check(h >= 44, 'Morning phone: the link is 44 px tall: ' + h);
   await ctx.close();
 }
@@ -598,7 +598,7 @@ for (const how of [503, 404, 400]) {
   const page = await ctx.newPage();
   await ctx.route('**/api/**', (r) => r.fulfill({ status: 503, json: { error: 'mocked' }, headers: CORS }));
   await ctx.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + '?c=' + CODE + '&sw=1' + '#more');
+  await page.goto(BASE + '?c=' + CODE + '&sw=1' + '#more/projects');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);

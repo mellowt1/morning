@@ -158,7 +158,7 @@ async function open(w, viewport, { clock = 'fixed', reduce = false, ua = null, t
   await page.route('**/api/soundtrack/**', w.sound);
   await page.route('**/api/spotify/**', w.spot);
   await page.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + '?c=' + CODE + (on ? '&on=' + on : '') + '#more');
+  await page.goto(BASE + '?c=' + CODE + (on ? '&on=' + on : '') + '#more/todo');
   if (clock !== 'fixed') await page.clock.runFor(1000);
   await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
   await page.evaluate(() => document.fonts.ready);
@@ -190,13 +190,10 @@ const st = (page) => page.evaluate(() => {
   const m = document.getElementById('startMusic');
   const go = m.querySelector('a.music-go'), not = m.querySelector('[data-music="notnow"]');
   return {
-    // The PC (Focus layout, 2026-11-04): Play is a "Music" chip in the tray, the playlist's name in its title.
-    pc: (() => { const a = document.querySelector('#tray a.tchip[data-play]'); if (!vis(a)) return null; const r = a.getBoundingClientRect(), t = document.getElementById('tray').getBoundingClientRect();
-      return { href: a.getAttribute('href'), tag: a.tagName, label: a.getAttribute('aria-label'), level: a.dataset.level, title: a.getAttribute('title'), text: a.textContent.trim(), h: Math.round(r.height),
-        inTray: r.top >= t.top && r.bottom <= t.bottom, disc: getComputedStyle(a.querySelector('.play-disc')).backgroundColor, tri: getComputedStyle(a.querySelector('.play-disc')).color, cText: on(a) }; })(),
-    phone: row('#startDial a.play'),
+    pc: innerWidth >= 1100 ? row('#startDial a.play') : null,
+    phone: innerWidth < 1100 ? row('#startDial a.play') : null,
     plays: document.querySelectorAll('a.play').length,
-    dial: [...document.querySelectorAll('#readouts .dial-btn, #startDial .dial-btn')].filter(vis).map((b) => b.textContent.trim() + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')),
+    dial: [...document.querySelectorAll('#startDial .dial-btn')].filter(vis).map((b) => b.textContent.trim() + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')),
     running: document.getElementById('start').classList.contains('is-running'),
     offer: vis(m) && go ? {
       text: [...go.querySelector('.music-text').childNodes].filter((n) => !(n.classList && n.classList.contains('sr'))).map((n) => n.textContent).join('').replace(/\s+/g, ' ').trim(),
@@ -208,8 +205,6 @@ const st = (page) => page.evaluate(() => {
     } : null,
     focus: document.activeElement ? (document.activeElement.dataset.energy || document.activeElement.dataset.play || document.activeElement.dataset.dread || document.activeElement.tagName) : '',
     outline: document.activeElement ? getComputedStyle(document.activeElement).outlineStyle + ' ' + getComputedStyle(document.activeElement).outlineWidth : '',
-    headH: Math.round(document.querySelector('.head').getBoundingClientRect().height),
-    roTop: [...document.querySelectorAll('#readouts .ro')].map((e) => Math.round(e.getBoundingClientRect().top)),
     overflow: document.documentElement.scrollWidth > innerWidth,
   };
 });
@@ -233,14 +228,14 @@ const PHONE = { width: 390, height: 844 };
   // 3. Drained has Low tide: the row under the dial, a real spotify: link with the name and "Spotify app".
   await tap(page, '#startDial [data-energy="drained"]');
   s = await st(page);
-  check(!!s.pc && s.pc.tag === 'A' && s.pc.href === URI('drained') && s.pc.title === 'Low tide' && s.pc.text === 'Music' && s.pc.label === 'Play Low tide in the Spotify app',
-    'pc: play set, the Music chip links to spotify:playlist:…, the name in its title: ' + JSON.stringify(s.pc));
-  check(s.pc && s.pc.inTray && s.pc.h >= 40 && s.pc.disc === 'oklch(0.53 0.15 252)' && s.pc.tri === 'rgb(255, 255, 255)' && s.pc.cText >= 4.5 && !s.overflow, 'pc: in the tray, 40 px, the steel disc (the kit) with a white triangle, 4.5:1, nothing sideways: ' + JSON.stringify(s.pc));
-  await page.screenshot({ path: file('soundtrack-pc-tray') });
+  check(!!s.pc && s.pc.tag === 'A' && s.pc.href === URI('drained') && s.pc.title === 'Low tide' && s.pc.sub === 'Spotify app' && s.pc.label === 'Play Low tide in the Spotify app',
+    'pc: play set, Play links to spotify:playlist:…, the name in its title: ' + JSON.stringify(s.pc));
+  check(s.pc && s.pc.inside && s.pc.h >= 44 && s.pc.cTitle >= 4.5 && s.pc.cSub >= 4.5 && !s.overflow, 'pc: beside the dial, inside the strip, 44 px, 4.5:1, nothing sideways: ' + JSON.stringify(s.pc));
+  await page.screenshot({ path: file('soundtrack-pc-play') });
 
   // 4. Click Play: the link is not blocked, and played goes once with from "dial", keepalive, no startedAt.
   w.hold = 1500; // a slow hub: nothing waits for it
-  await page.click('#tray a.tchip[data-play]');
+  await page.click('#startDial a.play');
   await page.waitForTimeout(250);
   let clicks = await page$(page, '__clicks');
   let sound = await page$(page, '__sound');
@@ -249,7 +244,7 @@ const PHONE = { width: 390, height: 844 };
     'pc: Play sends played with from dial and no startedAt: ' + JSON.stringify(w.posts));
   check(sound.length === 2 && sound.every((x) => x.keepalive) && sound.map((x) => x.path).sort().join() === 'play,played' && /^text\/plain/.test(w.posts[0].type),
     'pc: played and the hub\'s play go with keepalive, as plain text (no preflight): ' + JSON.stringify({ sound, type: w.posts[0] && w.posts[0].type }));
-  check(onePlay(w, 0, URI('drained'), 'computer') && (await page.getAttribute('#tray a.tchip[data-play]', 'href')) === URI('drained'),
+  check(onePlay(w, 0, URI('drained'), 'computer') && (await page.getAttribute('#startDial a.play', 'href')) === URI('drained'),
     'pc: the same tap asks the hub once to start Low tide on the computer; the link is unchanged: ' + JSON.stringify(w.spotify));
   w.hold = 0;
 
@@ -258,7 +253,7 @@ const PHONE = { width: 390, height: 844 };
   s = await st(page);
   check(s.dial.join() === 'Wired*,Normal,Drained' && s.pc && s.pc.href === URI('wired') && s.pc.title === LISTS.wired.title && s.pc.label === 'Play ' + LISTS.wired.title + ' in the Spotify app',
     'pc: Wired on the dial, the chip follows to its playlist: ' + JSON.stringify(s.pc));
-  check(s.pc && s.pc.text === 'Music' && !s.overflow, 'pc: a long name stays in the title, the chip still says Music: ' + JSON.stringify(s.pc));
+  check(s.pc && s.pc.inside && !s.overflow, 'pc: a long name stays inside the strip: ' + JSON.stringify(s.pc));
   // A level set elsewhere (To-do), read on return to the page: the row follows that answer too.
   w.level = 'drained';
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -276,11 +271,11 @@ const PHONE = { width: 390, height: 844 };
   await page.waitForTimeout(400);
   s = await st(page);
   check(s.focus === 'drained' && s.pc && s.pc.href === URI('drained'), 'pc: Enter on Drained by keyboard keeps the focus on Drained and shows Play: ' + JSON.stringify({ focus: s.focus }));
-  await page.focus('#tray a.tchip[data-play]');
+  await page.focus('#startDial a.play');
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
   s = await st(page);
-  check(s.focus === 'dial' && s.outline === 'solid 2px', 'pc: the keyboard reaches Play in the tray, the focus ring shows: ' + JSON.stringify({ focus: s.focus, outline: s.outline }));
+  check(s.focus === 'dial' && /^solid [23]px$/.test(s.outline), 'pc: the keyboard reaches Play, the focus ring shows: ' + JSON.stringify({ focus: s.focus, outline: s.outline }));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await page.waitForTimeout(400);
   s = await st(page);
@@ -301,7 +296,7 @@ const PHONE = { width: 390, height: 844 };
     'offer: set, the line shows with the playlist and Not now: ' + JSON.stringify(s.offer));
   check(s.offer && s.offer.name === 'Music for this? Low tide, plays in the Spotify app' && s.offer.last && s.offer.belowStop && s.offer.notRight === 0 && s.offer.h.every((x) => x >= 44),
     'offer: its name says where it plays; under Stop at the foot of the strip, Not now on the right, 44 px: ' + JSON.stringify(s.offer));
-  check(s.offer && s.offer.cText >= 4.5 && s.offer.cNot >= 4.5 && s.offer.disc === 'oklch(0.53 0.15 252)', 'offer: the words read at 4.5:1 or more, the disc steel (the kit): ' + JSON.stringify(s.offer && { text: s.offer.cText, not: s.offer.cNot }));
+  check(s.offer && s.offer.cText >= 4.5 && s.offer.cNot >= 4.5, 'offer: the words read at 4.5:1 or more: ' + JSON.stringify(s.offer && { text: s.offer.cText, not: s.offer.cNot }));
   check(s.pc && s.pc.href === URI('drained'), 'offer: Play stays under the dial the whole time a level is set');
   await page.screenshot({ path: file('soundtrack-pc') });
   await page.locator('#start').screenshot({ path: file('soundtrack-pc-offer') });
@@ -360,7 +355,7 @@ const PHONE = { width: 390, height: 844 };
   s = await st(page);
   check(!!s.offer && s.offer.href === URI('drained'), 'offer: back on Drained the offer is back: ' + JSON.stringify(s.offer));
   const sp2 = w.spotify.length;
-  await page.click('#tray a.tchip[data-play]');
+  await page.click('#startDial a.play');
   await page.waitForTimeout(300);
   s = await st(page);
   check(!s.offer && w.posts.at(-1).body.from === 'dial' && !('startedAt' in w.posts.at(-1).body), 'offer: Play under the dial ends the offer too: ' + JSON.stringify({ offer: s.offer, post: w.posts.at(-1) }));
@@ -464,7 +459,7 @@ for (const [name, viewport, opts, kind, answer] of [
   const w = world({ level: 'drained' });
   w.spotifyAnswer = answer;
   const { ctx, page } = await open(w, viewport, opts);
-  const sel = viewport.width >= 1100 ? '#tray a.tchip[data-play]' : '#startDial a.play';
+  const sel = '#startDial a.play';
   await page.click(sel);
   await page.waitForTimeout(300);
   const clicks = await page$(page, '__clicks');
@@ -474,19 +469,19 @@ for (const [name, viewport, opts, kind, answer] of [
 }
 
 // 14. Switched off (the live page): a level with a playlist and a running timer with an offer in the hub's
-// answers, and still no Play, no Music chip, no "Music for this?", no dial; the soundtrack, energy and
-// dread routes are never asked; Start with is the first Today task.
+// answers, and still no Play, no "Music for this?", no dial; the soundtrack, energy and
+// dread routes are never asked.
 for (const [name, viewport] of [['off pc', PC], ['off phone', PHONE]]) {
   const w = world({ level: 'drained', running: { task: 'task00000001', name: 'Return the lamp', section: 'today', startedAt: iso('12:50'), dread: null, level: 'drained', source: 'todo', mins: 10 } });
   const { ctx, page } = await open(w, viewport, { on: '' });
   const s = await page.evaluate(() => ({
     plays: [...document.querySelectorAll('a[data-play]')].filter((a) => a.getBoundingClientRect().height > 0).length,
-    dial: document.querySelectorAll('#startDial .dial-btn, #readouts .dial-btn').length,
+    dial: document.querySelectorAll('#startDial .dial-btn').length,
     music: !document.getElementById('startMusic').hidden || document.getElementById('startMusic').textContent.trim() !== '',
-    start: document.querySelector('#start .start-text').textContent,
+    start: document.getElementById('start').getClientRects().length,
     running: document.getElementById('start').classList.contains('is-running'),
   }));
-  check(s.plays === 0 && s.dial === 0 && !s.music && !s.running && s.start === 'Email the landlord about the heating', name + ': nothing of the soundtrack, the dial or the timer, Start with as before: ' + JSON.stringify(s));
+  check(s.plays === 0 && s.dial === 0 && !s.music && !s.running && !s.start, name + ': nothing of the soundtrack, the dial or the timer, no Start with: ' + JSON.stringify(s));
   check(w.gets.energy === 0 && w.gets.dread === 0 && w.posts.length === 0, name + ': the energy, dread and soundtrack routes are never asked: ' + JSON.stringify({ gets: w.gets, posts: w.posts.length }));
   await ctx.close();
 }

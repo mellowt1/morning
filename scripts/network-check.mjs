@@ -978,26 +978,26 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   });
   await page.route('**/site.**espn.com/**', (r) => r.abort());
   // The Network link is switched off on Morning (app.js OFF, 2026-12-06): gone from the live page...
-  await page.goto(BASE + '?c=' + CODE + '#more');
+  await page.goto(BASE + '?c=' + CODE + '#more/projects');
   await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent), null, { timeout: 5000 }).catch(() => {});
-  const gone = await page.evaluate(() => { const a = document.getElementById('waitNet'); return !!a && getComputedStyle(a).display === 'none'; });
-  check(gone, (vp.width < 700 ? 'Morning phone' : 'Morning') + ': switched off, no Network link in the apps row (network/ stays)');
+  const gone = await page.evaluate(() => { return !document.getElementById('story').hidden && !document.querySelector('#stLinks a[href^="network/"]'); });
+  check(gone, (vp.width < 700 ? 'Morning phone' : 'Morning') + ': switched off, no Network link under Projects (network/ stays)');
   // ...and these checks switch it back on with ?on= (localhost only), for the day it comes back.
-  await page.goto(BASE + '?c=' + CODE + '&on=network' + '#more');
-  await page.waitForFunction(() => !document.getElementById('waiting').hidden, null, { timeout: 5000 }).catch(() => {});
+  await page.goto(BASE + '?c=' + CODE + '&on=network' + '#more/projects');
+  await page.waitForFunction(() => document.querySelector('#stLinks a'), null, { timeout: 5000 }).catch(() => {});
   const link = await page.evaluate(() => {
-    const a = document.getElementById('waitNet');
+    const a = document.querySelector('#stLinks a[href^="network/"]');
     if (!a) return null;
-    const r = a.getBoundingClientRect(), add = document.getElementById('waitAdd').getBoundingClientRect();
-    return { href: a.getAttribute('href'), text: a.textContent.replace(/\s+/g, ' ').trim(), h: r.height, inRow: !!a.closest('#apps .apps-more'), cls: a.className, add: add.height > 0 };
+    const r = a.getBoundingClientRect();
+    return { href: a.getAttribute('href'), text: a.textContent.replace(/\s+/g, ' ').trim(), h: r.height, inRow: !!a.closest('#stLinks'), cls: a.className };
   });
   const tag = vp.width < 700 ? 'Morning phone' : 'Morning';
-  check(link && link.href === 'network/?c=' + CODE && link.text === 'Network' && link.inRow && /apps-side/.test(link.cls), tag + ': Network at the end of the apps row (since the declutter, 2026-11-04): ' + JSON.stringify(link));
+  check(link && link.href === 'network/?c=' + CODE && link.text === 'Network' && link.inRow, tag + ': Network under Projects: ' + JSON.stringify(link));
   if (vp.width < 700) check(link && link.h >= 44, tag + ': the link is 44 px tall: ' + (link && link.h));
   else {
     await page.waitForTimeout(1600);
-    await page.locator('#apps').screenshot({ path: file('net-morning-link') });
-    await page.click('#waitNet');
+    await page.locator('#stLinks').screenshot({ path: file('net-morning-link') });
+    await page.click('#stLinks a[href^="network/"]');
     await page.waitForURL(/network\/\?c=/);
     await page.waitForTimeout(400);
     check((await page.title()) === 'Network' && (await page.locator('#map .node[data-id]').count()) === 18, 'Morning: the link opens Network with the code');
@@ -1011,7 +1011,7 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   const page = await ctx.newPage();
   await ctx.route('**/api/**', (r) => r.fulfill({ status: 503, json: { error: 'mocked' }, headers: H }));
   await ctx.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + '?c=' + CODE + '&sw=1' + '#more');
+  await page.goto(BASE + '?c=' + CODE + '&sw=1' + '#more/projects');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);

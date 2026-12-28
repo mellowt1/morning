@@ -1019,31 +1019,31 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { w
   });
   await page.route('**/site.**espn.com/**', (r) => r.abort());
   // The Skills link is switched off on Morning (app.js OFF, 2026-12-06): gone from the live page...
-  await page.goto(BASE + '?c=' + CODE + '#more');
+  await page.goto(BASE + '?c=' + CODE + '#more/projects');
   await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent), null, { timeout: 5000 }).catch(() => {});
-  const gone = await page.evaluate(() => { const a = document.getElementById('waitSkills'); return !!a && getComputedStyle(a).display === 'none'; });
-  check(gone, (vp.width < 700 ? `Morning ${vp.width}` : 'Morning') + ': switched off, no Skills link in the apps row (skills/ stays)');
+  const gone = await page.evaluate(() => { return !document.getElementById('story').hidden && !document.querySelector('#stLinks a[href^="skills/"]'); });
+  check(gone, (vp.width < 700 ? `Morning ${vp.width}` : 'Morning') + ': switched off, no Skills link under Projects (skills/ stays)');
   // ...and these checks switch it (and Network, which it sits beside) back on with ?on= (localhost only).
-  await page.goto(BASE + '?c=' + CODE + '&on=network,skills' + '#more');
-  await page.waitForFunction(() => !document.getElementById('waiting').hidden, null, { timeout: 5000 }).catch(() => {});
+  await page.goto(BASE + '?c=' + CODE + '&on=network,skills' + '#more/projects');
+  await page.waitForFunction(() => document.querySelector('#stLinks a'), null, { timeout: 5000 }).catch(() => {});
   const link = await page.evaluate(() => {
-    const a = document.getElementById('waitSkills');
+    const a = document.querySelector('#stLinks a[href^="skills/"]');
     if (!a) return null;
-    const r = a.getBoundingClientRect(), net = document.getElementById('waitNet').getBoundingClientRect(), row = a.closest('#apps').getBoundingClientRect();
-    return { href: a.getAttribute('href'), text: a.textContent.replace(/\s+/g, ' ').trim(), h: r.height, inRow: !!a.closest('#apps .apps-more'), cls: a.className, afterNet: r.left >= net.right, sameRow: Math.abs((r.top + r.bottom) / 2 - (net.top + net.bottom) / 2) < 4, inside: r.right <= row.right + 0.5, over: document.documentElement.scrollWidth > innerWidth };
+    const r = a.getBoundingClientRect(), net = document.querySelector('#stLinks a[href^="network/"]').getBoundingClientRect(), row = a.closest('#stLinks').getBoundingClientRect();
+    return { href: a.getAttribute('href'), text: a.textContent.replace(/\s+/g, ' ').trim(), h: r.height, inRow: !!a.closest('#stLinks'), cls: a.className, afterNet: r.left >= net.right, sameRow: Math.abs((r.top + r.bottom) / 2 - (net.top + net.bottom) / 2) < 4, inside: r.right <= row.right + 0.5, over: document.documentElement.scrollWidth > innerWidth };
   });
   const tag = vp.width < 700 ? `Morning ${vp.width}` : 'Morning';
-  check(link && link.href === 'skills/?c=' + CODE && link.text === 'Skills' && link.inRow && /apps-side/.test(link.cls) && link.afterNet && link.sameRow && link.inside && !link.over, tag + ': Skills beside Network at the end of the apps row: ' + JSON.stringify(link));
+  check(link && link.href === 'skills/?c=' + CODE && link.text === 'Skills' && link.inRow && link.afterNet && link.sameRow && link.inside && !link.over, tag + ': Skills beside Network under Projects: ' + JSON.stringify(link));
   if (vp.width < 700) check(link && link.h >= 44, tag + ': the link is 44 px tall: ' + (link && link.h));
   else {
     await page.waitForTimeout(1600);
-    await page.locator('#apps').screenshot({ path: file('skills-morning-link') });
-    await page.click('#waitSkills');
+    await page.locator('#stLinks').screenshot({ path: file('skills-morning-link') });
+    await page.click('#stLinks a[href^="skills/"]');
     await page.waitForURL(/skills\/\?c=/);
     await page.waitForTimeout(400);
     check((await page.title()) === 'Skills' && (await page.locator('#rolesBody .rr').count()) === 5, 'Morning: the link opens Skills with the code');
   }
-  if (vp.width === 375) { await page.waitForTimeout(1600); await page.locator('#apps').screenshot({ path: file('skills-morning-link-375') }); }
+  if (vp.width === 375) { await page.waitForTimeout(1600); await page.locator('#stLinks').screenshot({ path: file('skills-morning-link-375') }); }
   await ctx.close();
 }
 
@@ -1053,7 +1053,7 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { w
   const page = await ctx.newPage();
   await ctx.route('**/api/**', (r) => r.fulfill({ status: 503, json: { error: 'mocked' }, headers: H }));
   await ctx.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + '?c=' + CODE + '&sw=1' + '#more');
+  await page.goto(BASE + '?c=' + CODE + '&sw=1' + '#more/projects');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);

@@ -69,9 +69,7 @@ async function open(viewport, dark) {
     return r.fulfill({ json: w.answer(), headers: h });
   });
   await page.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + '?c=' + CODE + '#more');
-  // The PC (Focus layout, 2026-11-04) keeps Parked behind its chip in the tray: open it.
-  if (viewport.width >= 1100) await page.click('#tray [data-panel="parked"]');
+  await page.goto(BASE + '?c=' + CODE + '#more/projects');
   await page.waitForSelector('#parkList .park');
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(1600);
@@ -90,8 +88,7 @@ for (const [name, viewport, dark] of [['parked-pc', { width: 1440, height: 1000 
   check(r.map((x) => x.lv).join() === 'red,red,amber,calm,calm', name + ': levels red, red, amber, calm, calm');
   check(r[0].age === '16 days' && r[4].age === 'Today', name + ': ages read "16 days" and "Today"');
   check(await page.textContent('#parkHead .park-oldest') === 'Oldest 16 days', name + ': header says oldest 16 days');
-  if (viewport.width >= 1100) check(await page.evaluate(() => { const b = document.getElementById('parked').getBoundingClientRect(), t = document.getElementById('tray').getBoundingClientRect(); return getComputedStyle(document.getElementById('parked')).position === 'fixed' && b.bottom <= t.top && /^Parked 5$/.test(document.querySelector('#tray [data-panel="parked"]').textContent) && !document.querySelector('#projList .park'); }), name + ': Parked opens from its chip (Parked 5) as a panel above the tray');
-  else check(await page.evaluate(() => { const a = document.querySelector('.card-today').getBoundingClientRect(), b = document.getElementById('parked').getBoundingClientRect(); return b.top > a.bottom && !document.querySelector('#projList .park'); }), name + ': Parked is its own card, below Today');
+  check(await page.evaluate(() => { const a = document.getElementById('stRows').getBoundingClientRect(), b = document.getElementById('parked').getBoundingClientRect(); return b.top >= a.bottom && !document.querySelector('#stRows .park'); }), name + ': Parked is its own part, below the projects');
   const sizes = await page.$$eval('#parkList .park:first-child .pbtn', (b) => b.map((x) => Math.round(x.getBoundingClientRect().height)));
   check(viewport.width < 700 ? sizes.every((h) => h >= 44) : sizes.every((h) => h >= 34), name + ': button heights ' + sizes);
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': no sideways scroll');
@@ -120,7 +117,7 @@ for (const [name, viewport, dark] of [['parked-pc', { width: 1440, height: 1000 
   check((await page.$$('#parkList .park')).length === 0, name + ': all handled, no rows left');
   await page.waitForTimeout(6500);
   check(await page.$eval('#parked', (e) => e.hidden), name + ': the Parked card goes away once the Undo bar has gone');
-  check(await page.$('#projList .proj-turn') !== null, name + ': Your turn still shows');
+  check(await page.$('#stRows .st-rows li') !== null, name + ': Your turn still shows');
   check(errors.length === 0, name + ': no page errors ' + errors.join('; '));
   await ctx.close();
 }

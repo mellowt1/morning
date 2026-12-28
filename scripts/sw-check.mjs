@@ -207,7 +207,8 @@ try {
     await settle(page, 1200);
     check(await page.evaluate(() => self.__stay === 1), 'open tab, on screen: no reload under the reader\'s eyes');
     // Something typed: hiding the tab must not reload over it.
-    await page.click('#tray [data-panel="waiting"]');
+    await page.evaluate(() => { location.hash = '#more/waiting'; });
+    await page.waitForSelector('#waitAdd', { state: 'visible' });
     await page.click('#waitAdd');
     await page.fill('#wfWho', 'The council');
     await hide(page, true);
@@ -220,12 +221,6 @@ try {
     check(await page.evaluate(() => self.__stay === 1), 'open tab, hidden with the form still open (empty): no reload');
     await hide(page, false);
     await page.click('#wfCancel');
-    await hide(page, true);
-    await settle(page, 1200);
-    check(await page.evaluate(() => self.__stay === 1 && document.getElementById('app').dataset.open === 'waiting'), 'open tab, hidden with a tray panel open: no reload, the panel stays');
-    await hide(page, false);
-    await page.keyboard.press('Escape');
-    check(await page.evaluate(() => !document.getElementById('app').dataset.open), 'open tab: the panel is closed again');
     await page.screenshot({ path: shot('sw-open-tab-before') });
     // Nothing open, hidden: now it reloads, once.
     const nav = page.waitForEvent('load', { timeout: 15000 }).catch(() => null);
@@ -233,7 +228,7 @@ try {
     await nav;
     await loaded(page);
     const p = await probe(page);
-    check(one(p, 'v2') && await page.evaluate(() => self.__stay !== 1), 'open tab, hidden with nothing open: it reloaded itself into the new version: ' + set(p));
+    check(one(p, 'v2') && await page.evaluate(() => self.__stay !== 1 && location.hash === '#more/waiting'), 'open tab, hidden with nothing open: it reloaded itself into the new version, on the same page: ' + set(p));
     await page.evaluate(() => { self.__stay = 2; });
     await hide(page, true);
     await settle(page, 1500);
@@ -254,12 +249,12 @@ try {
     const t = Date.now();
     await page.goto(BASE + Q + '&start=2#more');
     await loaded(page);
-    await page.waitForFunction(() => !document.getElementById('stale').hidden, null, { timeout: 20000 }).catch(() => {});
+    await page.waitForFunction(() => /No connection/.test(document.getElementById('asOf').textContent), null, { timeout: 20000 }).catch(() => {});
     const ms = Date.now() - t;
     const p = await probe(page);
-    const s = await page.evaluate(() => ({ stale: document.getElementById('stale').hidden ? '' : document.getElementById('stale').textContent, asOf: document.getElementById('asOf').textContent, task: document.getElementById('start').hidden ? '' : document.querySelector('.start-text').textContent }));
+    const s = await page.evaluate(() => ({ asOf: document.getElementById('asOf').textContent, task: document.getElementById('frontCards').innerText }));
     check(one(p, 'v1'), `offline start (${name}): the kept copy, one set: ${set(p)}`);
-    check(/^Offline · as of \d\d:\d\d$/.test(s.stale) && /^As of \d\d:\d\d\. No connection, showing the last copy\.$/.test(s.asOf) && s.task === 'Water the plants', `offline start (${name}): "${s.stale}", "${s.asOf}", the last answer shows`);
+    check(/^As of \d\d:\d\d\. No connection, showing the last copy\.$/.test(s.asOf) && /Water the plants/.test(s.task), `offline start (${name}): "${s.asOf}", the last answer shows`);
     check(ms < 4000, `offline start (${name}): up in ${ms} ms`);
     await page.screenshot({ path: shot('sw-offline-' + name) });
     // A side page offline.

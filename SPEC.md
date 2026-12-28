@@ -1,5 +1,7 @@
 # Morning Screen: spec
 
+**Since 28 December 2026** the look below is history: the page is a cover (Apple Music) with everything else behind More (Espresso), Paul's picks from ten real apps. The README describes it; news, the bike weather and the sunrise are off the page.
+
 One page Paul opens with coffee, on the iPhone home screen and on the laptop. Approved by Paul 23 Sept 2026, with extras added the same day (rain soon, Ecuador and Miami clocks, countdowns, bin day). Design approved the same day (canvas https://claude.ai/artifact/Jskv5Xc8m7vF3HUreYxCh7; Paul: the laptop reads like an actual debrief). Repo creation approved; rides at 08:00 and 17:30 confirmed.
 
 ## Day one, it must

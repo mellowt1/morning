@@ -199,7 +199,7 @@ function energy(d, level) {
 }
 
 // open(browser, screen) -> a page with mocked data and a fixed clock; the screen's own go() takes it from there.
-async function open(browser, { vp, day = WED, path = '', query = '', data = {} }) {
+async function open(browser, { vp, day = WED, path = '', query = '', data = {}, hash = '#more' }) {
   const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.dpr, hasTouch: vp.width < 700 });
   const page = await ctx.newPage();
   await page.clock.setFixedTime(new Date(iso(day, day === SUN ? '18:30' : '13:00')));
@@ -210,7 +210,7 @@ async function open(browser, { vp, day = WED, path = '', query = '', data = {} }
   await page.route('**/site.**espn.com/**', (r) => r.abort());
   const json = (body) => (r) => (r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: H }) : r.fulfill({ json: body, headers: H }));
   for (const [route, body] of Object.entries(data)) await page.route(`**/api/${route}/**`, json(body));
-  await page.goto(BASE + path + '?c=' + CODE + query + (path ? '' : '#more'));
+  await page.goto(BASE + path + '?c=' + CODE + query + (path ? '' : hash));
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
   return page;
@@ -222,20 +222,19 @@ const SUNDAY = { morning: { ...morning(SUN, { kitchen: { tonight: null, mixToday
 const asOf = (page) => page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
 
 const SCREENS = [
-  // The PC (1440 x 900, DPR 1): the facts and the dial; the waiting panel and its close; Sunday's Week view at
+  // The PC (1440 x 900, DPR 1): the front; Waiting on with its Add; Sunday's Week view at
   // the top (Next week's chevron, Past weeks) and further down (the energy batteries, the done ticks); Skills
   // (the role's more button, Past's chevron); a person's card on Network (its close).
-  { name: 'pc-home', vp: PC, query: '&on=energy', data: { morning: morning(WED), energy: energy(WED, 'normal') }, go: asOf },
-  { name: 'pc-waiting-panel', vp: PC, data: { morning: morning(WED) },
-    go: async (page) => { await asOf(page); await page.click('#tray [data-panel="waiting"]'); await settle(page, 600); } },
-  { name: 'pc-week', vp: PC, day: SUN, query: '&on=energy', data: SUNDAY, go: async (page) => { await page.waitForSelector('#orPast'); } },
-  { name: 'pc-week-done', vp: PC, day: SUN, query: '&on=energy', data: SUNDAY,
+  { name: 'pc-home', vp: PC, data: { morning: morning(WED) }, go: asOf },
+  { name: 'pc-waiting', vp: PC, hash: '#more/waiting', data: { morning: morning(WED) }, go: asOf },
+  { name: 'pc-week', vp: PC, day: SUN, hash: '#more/week', query: '&on=energy', data: SUNDAY, go: async (page) => { await page.waitForSelector('#orPast'); } },
+  { name: 'pc-week-done', vp: PC, day: SUN, hash: '#more/week', query: '&on=energy', data: SUNDAY,
     go: async (page) => { await page.waitForSelector('.done-row'); await scrollTo(page, '#wkEnergyCard', 'start'); } },
   { name: 'pc-skills', vp: PC, path: 'skills/', data: { skills: skills() }, go: async (page) => { await page.waitForSelector('#menuBtn'); } },
   { name: 'pc-network-card', vp: PC, path: 'network/', query: '&p=' + ID12('anna'), data: { network: network() }, go: async (page) => { await page.waitForSelector('#cardClose'); } },
-  // The phone (390 x 844, DPR 3): the facts; the dial in Start with. (The waiting panel's close is the PC's only.)
-  { name: 'phone-home', vp: PHONE, data: { morning: morning(WED) }, go: async (page) => { await asOf(page); await scrollTo(page, '#facts'); } },
-  { name: 'phone-energy', vp: PHONE, query: '&on=energy', data: { morning: morning(WED), energy: energy(WED, 'drained') },
+  // The phone (390 x 844, DPR 3): the front; the dial in Start with.
+  { name: 'phone-home', vp: PHONE, data: { morning: morning(WED) }, go: asOf },
+  { name: 'phone-energy', vp: PHONE, hash: '#more/todo', query: '&on=energy', data: { morning: morning(WED), energy: energy(WED, 'drained') },
     go: async (page) => { await page.waitForSelector('#startDial .dial-btn'); await scrollTo(page, '#startDial'); } },
 ];
 // ------------------------------

@@ -1,20 +1,7 @@
-/* Morning Screen on the shared kit (Phase 3, approved 2026-12-06). Built up in layers: the page
- * (phone first), the strip bay (2026-10-19, now dressed down to white cards on a light page),
- * then Focus (the PC, 1100 px and up), then the kit's PC layout, then Kit v2 (2026-12-07) at the end.
- * Colour means one thing (see the tokens): steel blue for what needs Paul, green only for what is
- * done, red for what is due now, greys for the rest. Geist for words and figures (Kit v2; Barlow and
- * Barlow Condensed before). Motion runs on the kit's one curve and four timings; nothing overshoots
- * or loops. The PC view is the one that matters; the phone is one column in the same order. */
-
-/* Geist (OFL, fonts/geist-OFL.txt), latin, one variable file served with the page so it works offline. */
-@font-face {
-  font-family: 'Geist'; font-style: normal; font-weight: 100 900; font-display: swap;
-  src: url(fonts/geist.woff2) format('woff2');
-}
 
 :root,
 :root[data-theme] {
-  --sans: 'Geist', -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   /* The base (the kit, Phase 3, 2026-12-06): one light page, white cards, no rack shadows. */
   --ground: #EEF0F3;   /* the page */
   --card: #FFFFFF;     /* cards, panels */
@@ -98,7 +85,7 @@ html, body {
 body {
   font-family: var(--sans);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -.011em;  /* Geist at text sizes */
+  letter-spacing: -.011em;  /* text sizes */
   -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
 }
@@ -114,11 +101,7 @@ body {
 :root[data-off~="dread"] #wkDreadCard,
 :root[data-off~="dread"] #decideActs [data-decide="now"],
 :root[data-off~="energy"] #startDial,
-:root[data-off~="energy"] .ro-energy,
 :root[data-off~="energy"] #wkEnergyCard,
-:root[data-off~="network"] #waitNet,
-:root[data-off~="skills"] #waitSkills,
-:root[data-off~="restless"] #waitRest,
 :root[data-off~="restless"] #restless,
 :root[data-off~="restless"] #wkRestCard { display: none !important; }
 
@@ -132,49 +115,16 @@ a:hover { opacity: .8; }
 .nocode { max-width: 420px; margin: 0 auto; padding: 96px 24px; font-size: 16px; line-height: 1.5; color: var(--muted); }
 .nocode-title { font-size: 44px; font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--ink); margin: 0 0 14px; }
 
-/* ---------- Page (phone first) ---------- */
-.page {
-  max-width: 560px;
-  min-height: 100vh;
-  margin: 0 auto;
-  padding: calc(24px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 12px 10px 4px; isolation: isolate; }
-.head-date { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.eyebrow { font-size: 14px; font-weight: 500; color: var(--muted); white-space: nowrap; }
-.date { position: relative; margin: 0; font-size: 48px; font-weight: 700; line-height: .9; letter-spacing: -.04em; white-space: nowrap; }
-.clocks { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
-.clock { display: flex; flex-direction: row; gap: 5px; text-align: right; }
-.clock-label { font-size: 12px; font-weight: 500; color: var(--muted); }
-.clock-time { font-size: 12px; font-weight: 500; color: var(--muted); }
-.clock-home { order: -1; }
-.clock-home .clock-label { display: none; }
-.clock-here { margin-bottom: 5px; font-size: 28px; font-weight: 500; line-height: .9; letter-spacing: -.02em; }
-/* Offline, or the copy is old: one amber line by the clock (the footer says the same, small). */
-.stale { order: 3; margin-top: 6px; padding: 3px 9px; border-radius: var(--r-pill); background: var(--amber-bg); color: var(--amber-ink); font-size: 12px; font-weight: 600; white-space: nowrap; }
-
 /* The day in one sentence */
-.say { margin: 0; padding: 0 10px 6px; font-size: 17px; line-height: 1.35; text-wrap: pretty; }
-.say:empty { display: none; }
-
-.cols { display: flex; flex-direction: column; gap: 12px; }
-.col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 /* Phone: one column in reading order; the columns only group the cards on wider screens. */
 @media (max-width: 719.98px) {
-  .col { display: contents; }
-  #start { order: 1; } .card-today, #lift { order: 2; } #waiting { order: 3; } #projects { order: 4; }
-  #coming { order: 5; } #parked { order: 6; } #intake { order: 7; } #feed { order: 8; } #arsenal { order: 9; } #hiscores { order: 10; }
+  #start { order: 1; } #waiting { order: 3; } #parked { order: 6; } #intake { order: 7; } #feed { order: 8; }
 }
 
 /* ---------- Cards ---------- */
 .card { display: flex; flex-direction: column; padding: 20px 22px 8px; background: var(--card); border-radius: var(--r-2); }
 .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .num { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding-bottom: 6px; }
-.head-ico { width: 16px; height: 16px; margin-right: 8px; border-radius: var(--r-1); object-fit: cover; vertical-align: -3px; }
 .card-link { font-size: 13px; font-weight: 500; color: var(--ink); text-decoration: none; padding: 8px 0; margin: -8px 0; }
 .card-note { font-size: 12px; color: var(--muted); }
 .card-note:empty { display: none; }
@@ -183,12 +133,10 @@ a:hover { opacity: .8; }
 .card-start { gap: 10px; padding: 22px; background: var(--card); color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent; transition: transform var(--t-press) var(--ease), background-color var(--t-press) var(--ease); }
 .card-start:has(.start-link:hover) { background: var(--inner); }
 .card-start:has(.start-link:active) { transform: scale(var(--press)); background: var(--inner); }
-.start-link:focus-visible, .card-link:focus-visible, .more-link:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.start-link:focus-visible, .card-link:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .card-start .num { display: flex; justify-content: space-between; color: var(--accent-text); padding: 0; }
 .start-go { font-weight: 500; letter-spacing: .04em; }
 .start-text { display: block; margin: 0; font-size: 30px; font-weight: 600; line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; }
-
-.card-row { padding: 18px 22px; }
 
 /* Rows inside a card: a hairline between each, none above the first */
 .rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
@@ -198,28 +146,12 @@ a:hover { opacity: .8; }
 .row .side { color: var(--muted); text-align: right; max-width: 62%; }
 .row.empty { color: var(--muted); }
 .row.task { justify-content: flex-start; gap: 10px; }
-.row-due { margin-left: 4px; font-size: 13px; color: var(--muted); white-space: nowrap; }
 /* Today's progress: the number left, big, and a thin bar of what is done. */
-.tprog { padding: 14px 0 2px; }
-.tprog-top { display: flex; align-items: baseline; gap: 8px; }
-.tprog-big { font-size: 34px; font-weight: 600; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.tprog-label { font-size: 14px; color: var(--muted); }
-.tprog-done { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--done-text); }
-.tprog-bar { height: 6px; margin-top: 10px; border-radius: var(--r-pill); background: var(--inner); overflow: hidden; }
-.tprog-bar i { display: block; height: 100%; min-width: 6px; border-radius: var(--r-pill); background: var(--ink); }
 .row.task { align-items: center; }
-.task-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.tmeta { flex: none; padding: 3px 8px; font-size: 12px; font-weight: 600; color: var(--muted); background: var(--inner); border-radius: var(--r-pill); white-space: nowrap; }
-.tmeta-near { color: var(--amber-ink); background: var(--amber-bg); }
-.tmeta-letter { font-weight: 500; }
-.rows-done { margin-top: -2px; border-top: 1px solid var(--rule); }
 /* "+5 more": the rest of today's list lives in the to-do app. */
-.more-link { display: flex; align-items: center; min-height: 44px; border-top: 1px solid var(--rule); font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: none; }
-.more-link:hover { color: var(--ink); opacity: 1; }
 /* No hub yet and no copy on this device: say so where the card would be, with a way to try again. */
 .retry { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0 14px; font-size: 15px; color: var(--muted); }
 .retry .pbtn { flex: none; }
-.task-done { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
 .tick { display: grid; place-items: center; width: 14px; height: 14px; flex-shrink: 0; border-radius: 50%; background: var(--done); color: #fff; } /* the kit's check, white */
 .tick svg { display: block; }
 /* Read for you: one line per letter. */
@@ -237,70 +169,24 @@ a:hover { opacity: .8; }
 .read-needs .read-text { font-weight: 600; }
 .read-needs .read-when { font-weight: 600; color: var(--accent-text); }
 .circle { width: 14px; height: 14px; border: 1.5px solid var(--muted); border-radius: 50%; flex-shrink: 0; transform: translateY(2px); }
-.accent-text { font-weight: 600; color: var(--accent-text); }
-.soon-text { font-weight: 600; color: var(--ink); }
-.near-text { font-weight: 600; color: var(--amber-ink); }
-
-.tag { font-size: 12px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); flex-shrink: 0; }
 
 /* Folded rows: yesterday's wins, parked */
 details.fold > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 46px; font-size: 15px; cursor: pointer; list-style: none; }
 details.fold > summary::-webkit-details-marker { display: none; }
-details.fold > summary .tag::after { content: ' \203A'; }
-details.fold[open] > summary .tag::after { content: ''; }
-.fold-list { margin: 0 0 12px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
-.fold-list li { display: flex; flex-direction: column; gap: 1px; overflow-wrap: anywhere; }
 .fold-from { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.fold-muted { color: var(--muted); }
-
-/* ---------- Overview parts: fact tiles, group headings, chips ---------- */
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; margin: 6px 0 4px; }
-.tile { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 12px 14px; background: var(--inner); border-radius: var(--r-2); }
-.tile-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.tile-value { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: 15px; font-weight: 600; line-height: 1.3; }
-.tile-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; line-height: 1.3; color: var(--muted); }
-.tile[title] { cursor: default; }
 
 .sub-head { display: flex; align-items: baseline; gap: 8px; padding: 16px 0 2px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .sub-count { font-weight: 500; color: var(--ink); opacity: .55; }
 
 /* Live projects: an even grid, every tile the same width with the icon in the same slot. */
-.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; padding: 8px 0 6px; }
 /* Not links, so not tiles: an icon and a name on the card, nothing that looks pressable. */
 .chip { display: flex; align-items: center; gap: 9px; min-width: 0; height: 30px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: default; }
-.chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
 .chip-ico { width: 18px; height: 18px; border-radius: var(--r-1); object-fit: cover; flex: none; }
 .chip-ico-none { display: grid; place-items: center; box-shadow: none; }
-.app-ico { width: 20px; height: 20px; margin-right: 8px; border-radius: var(--r-1); object-fit: cover; vertical-align: -4px; }
-
-/* ---------- Apps: a row of one-tap links under the day's sentence ---------- */
-/* The apps row: the same even tiles as Projects' Live grid. */
-.apps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; padding: 2px 10px 12px; }
-.apps-main { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; flex: 1 1 100%; }
-.apps-main:empty { display: none; }
-/* The side pages: words, not tabs, so the row stays the apps. */
-.apps-more { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-.apps-side { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 600; color: var(--muted); text-decoration: none; }
-.apps-side:hover { color: var(--ink); }
-.apps-side:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-@media (min-width: 1100px) {
-  .apps-main { flex: 1 1 auto; grid-template-columns: repeat(auto-fill, 150px); }
-  .apps-more { margin-left: auto; }
-  .apps-side { min-height: 38px; }
-}
-/* Live projects: one quiet count. */
-.live-line { padding-top: 14px; }
-.app-link { display: flex; align-items: center; gap: 9px; min-width: 0; height: 40px; padding: 0 10px; font-size: 13px; font-weight: 500; color: var(--ink); text-decoration: none; background: var(--card); border-radius: var(--r-2); -webkit-tap-highlight-color: transparent; transition: background-color var(--t-press) var(--ease), transform var(--t-press) var(--ease); }
-.app-link:hover { background: var(--inner); }
-.app-link:active { transform: scale(var(--press)); }
-.app-link:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-@media (max-width: 719.98px) { .app-link { height: 44px; } }
 
 /* ---------- Parked: its own card under Projects, louder with age (calm, amber from 7 days, red from 14) ---------- */
 .park-oldest { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
-.park-oldest.lv-amber { color: var(--amber-ink); }
-.park-oldest.lv-red { color: var(--red-ink); }
 .parks { display: flex; flex-direction: column; gap: 6px; padding: 6px 0 14px; }
 .park { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "from age" "what what" "btns btns"; column-gap: 10px; row-gap: 3px; padding: 12px 0; border-top: 1px solid var(--rule); }
 .park:first-child { border-top: 0; }
@@ -310,11 +196,6 @@ details.fold[open] > summary .tag::after { content: ''; }
 .park-what { grid-area: what; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
 .park-btns { grid-area: btns; display: flex; gap: 6px; margin-top: 10px; }
 .lv-calm .park-age { padding-right: 0; }
-.lv-amber .park-age { background: var(--amber-bg); color: var(--amber-ink); }
-.lv-red .park-age { background: var(--red-bg); color: var(--red-ink); }
-.park.lv-red { padding: 14px; border-top: 0; border-radius: var(--r-2); background: var(--red-row); }
-.park.lv-red + .park { border-top: 0; }
-.park.lv-red .park-what { font-weight: 600; }
 .pbtn { min-height: 44px; padding: 0 16px; border-radius: var(--r-pill); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform var(--t-press) var(--ease), background-color var(--t-press) var(--ease); }
 .pbtn:active { transform: scale(var(--press)); }
 .pbtn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
@@ -327,29 +208,12 @@ details.fold[open] > summary .tag::after { content: ''; }
 .park-toast button { min-height: 36px; padding: 0 10px; border: 0; background: transparent; color: var(--accent-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .park-toast button[hidden] { display: none; }
 
-/* ---------- Desk: one line in, prepared rows out (PC and tablet only) ---------- */
-
 /* ---------- Projects ---------- */
-.proj { display: flex; flex-direction: column; gap: 3px; padding: 10px 0; }
-.proj-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.proj-name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
-.proj-next { font-size: 13px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
 /* The hub's one line about everything, above the feed. */
-.repo-line { margin: 0; padding: 6px 0 14px; font-size: 13px; line-height: 1.5; color: var(--amber-ink); overflow-wrap: anywhere; }
-.proj-read .proj-name, .proj-turn.proj-read .proj-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 15px; font-weight: 500; line-height: 1.4; }
 /* Lately: one line per thing, the time on the right. */
 .feed-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; font-size: 14px; }
 .feed-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .feed-when { flex-shrink: 0; font-size: 13px; color: var(--muted); }
-/* Constellation › in the head of Lately (morning/constellation/), 44 px tall on touch like Past weeks. */
-.feed-side { display: inline-flex; align-items: baseline; gap: 14px; min-width: 0; }
-.feed-sky { display: inline-flex; align-items: center; gap: .3em; min-height: 44px; margin: -12px 0; padding: 0; white-space: nowrap; }
-.proj-live { flex-direction: row; justify-content: space-between; align-items: baseline; gap: 10px; color: var(--muted); font-size: 15px; }
-.proj-turn { gap: 4px; margin: 2px 0 6px; padding: 14px; background: var(--inner); border-radius: var(--r-2); }
-.rows > .proj-turn, .rows > .proj-turn + * { border-top: 0; }
-.proj-turn .proj-name { font-size: 16px; }
-.proj-turn .proj-next { font-size: 14px; }
-.pill { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--on-accent); background: var(--accent-fill); padding: 4px 9px; border-radius: var(--r-pill); flex-shrink: 0; }
 
 /* ---------- Week ---------- */
 .ev { position: relative; display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; column-gap: 8px; padding: 12px 0; font-size: 15px; line-height: 1.35; }
@@ -359,77 +223,16 @@ details.fold[open] > summary .tag::after { content: ''; }
 .place { color: var(--muted); }
 .rows > .ev.same { border-top: 0; padding-top: 0; }
 
-/* ---------- Arsenal ---------- */
-/* The crest is ESPN's, hotlinked (not kept in this public repo); it drops out if it can't load. */
-.card-arsenal { flex-direction: row; align-items: center; gap: 14px; }
-.fx-crest { flex: none; width: 40px; height: 40px; object-fit: contain; }
-.card-arsenal .fx { flex: 1; min-width: 0; }
-.fx { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.fx-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.fx-next { font-size: 15px; font-weight: 600; }
-.fx-sub { font-size: 13px; color: var(--muted); }
-.fx-when { font-size: 14px; font-weight: 500; color: var(--muted); white-space: nowrap; }
-.fx-when.live { color: var(--arsenal); font-weight: 600; }
-.fx-error { font-size: 15px; color: var(--muted); }
-
-/* ---------- Today's events (in 02 Today) ---------- */
-.row.evt { position: relative; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; column-gap: 10px; align-items: baseline; }
-.evt-main { min-width: 0; overflow-wrap: anywhere; }
-.evt-time { font-weight: 600; margin-right: 4px; }
-.row.evt .side { white-space: nowrap; }
-.dotc { width: 14px; height: 14px; display: grid; place-items: center; transform: translateY(2px); }
-.nd { position: relative; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--muted); }
-.nd.next, .nd.on { background: var(--ink); border-color: var(--ink); }
-
-/* Yesterday's wins: filled circles, the same shape as today's open ones */
-.wins { display: inline-flex; align-items: center; gap: 4px; padding-top: 3px; }
-.wins i { display: block; width: 9px; height: 9px; border-radius: 50%; background: var(--done); }
-.wins b { margin-left: 3px; font-size: 12px; font-weight: 500; color: var(--muted); }
-
-/* ---------- Since you last looked: a green tick in the card's left margin ---------- */
-.proj, .proj-turn { position: relative; }
-.is-new::before {
-  content: ''; position: absolute; left: -13px; top: 50%;
-  width: 3px; height: 16px; margin-top: -8px; border-radius: var(--r-1);
-  background: var(--accent-text);
-  animation: tick-in var(--t-move) var(--ease) both;
-}
-.chip.is-new::before { content: none; }
-.chip.is-new { color: var(--ink); }
-.pill.pop { animation: pop var(--t-move) var(--ease) both; }
-
 /* ---------- The clock: only the changed digits roll ---------- */
 .roll { display: inline-grid; }
 .roll > span { grid-area: 1 / 1; }
-.r-old { animation: roll-out var(--t-move) var(--ease) forwards; }
-.r-new { animation: roll-in var(--t-move) var(--ease) both; }
-
-/* The sun's full stop and its Light motion (2026-09-27) went with the big date on 2026-12-06: the
-   clock is the focal number now. The next event's dot is filled, with no ring (nothing loops). */
-.nd.next { background: var(--ink); border-color: var(--ink); }
 
 /* ---------- First light: the day's first open, once, then it holds ---------- */
-.first .date, .first .now, .first .clocks { animation: fade var(--t-sheet) var(--ease) both; }
-.first .say, .first .apps { animation: fade var(--t-sheet) var(--ease) 120ms both; }
-.first .card, .first .facts, .first .foot, .first .tray { animation: fade var(--t-sheet) var(--ease) both; animation-delay: calc(200ms + var(--i, 5) * 40ms); }
-
-@keyframes roll-out { to { transform: translateY(-.5em); opacity: 0; } }
-@keyframes roll-in { from { transform: translateY(.5em); opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
-@keyframes tick-in { from { transform: scaleY(0); opacity: 0; } }
-@keyframes pop { from { transform: scale(.9); opacity: 0; } }
-
-@media (prefers-reduced-motion: reduce) {
-  /* Reduced motion: no transforms and no slides; opacity and colour only, in 150 ms (the tokens). */
-  .r-new, .is-new::before, .pill.pop { animation-name: fade !important; }
-  .r-old { display: none; }
-}
 
 /* ---------- Sundays: the Week view (Sunday reset) ----------
  * The switch sits under the sentence. The four cards are one column on a phone and two
  * newspaper columns from 720 px (01 and 02 left, 03 and 04 right), so nothing stretches. */
-.view-switch { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 10px 2px; }
-.wk-label { min-width: 0; font-size: 14px; font-weight: 600; color: var(--muted); }
 .seg { display: inline-flex; flex-shrink: 0; gap: 2px; padding: 3px; border-radius: var(--r-pill); background: var(--card); }
 .seg button { min-height: 38px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--t-press) var(--ease), color var(--t-press) var(--ease); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
@@ -466,8 +269,6 @@ details.fold[open] > summary .tag::after { content: ''; }
 #wkToast { margin-top: 2px; }
 
 @media (min-width: 720px) {
-  .view-switch { padding: 0 6px; }
-  .wk-label { font-size: 16px; }
   .week-view { display: block; columns: 2; column-gap: 16px; }
   .week-view > .card { break-inside: avoid; margin-bottom: 16px; }
   .week-view > .card-para { column-span: all; }
@@ -479,65 +280,12 @@ details.fold[open] > summary .tag::after { content: ''; }
   .week-view > .card { margin-bottom: 20px; }
 }
 
-/* ---------- Hiscores: a small OSRS skills tab (the full page is hiscores/) ---------- */
-@font-face { font-family: "RS Small"; src: url("hiscores/assets/runescape-small.ttf") format("truetype"); font-display: swap; }
-.card-lift { color: inherit; text-decoration: none; padding-bottom: 18px; }
-.card-lift[hidden] { display: none; }
-.card-lift:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-.card-lift .fx-next { font-size: 17px; }
-.lift-up { color: var(--ink); font-weight: 600; }
-.card-hiscores { display: block; color: inherit; text-decoration: none; }
-.card-hiscores[hidden] { display: none; }
-.card-hiscores:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-.hs-up { color: var(--ink); font-weight: 600; }
-.hs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 8px; padding: 4px; border-radius: var(--r-1); background: #3e3529; box-shadow: inset 1px 1px 0 #5d5242, inset -1px -1px 0 #221d16; }
-.hs-slot { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 10px 0 8px; background: linear-gradient(180deg, #554a3b 0%, #4a4033 45%, #3a3128 100%); box-shadow: inset 1px 1px 0 #6b5f4c, inset -1px -1px 0 #29231a; }
-.hs-slot img { image-rendering: pixelated; }
-.hs-slot b, .hs-slot small { font-family: "RS Small", monospace; font-weight: normal; color: #ff0; text-shadow: 1px 1px 0 #000; -webkit-font-smoothing: none; }
-.hs-slot b { font-size: 16px; }
-.hs-slot small { font-size: 12px; }
-/* A level up glows twice when it arrives, then holds a still yellow edge until hiscores/ is opened. */
-.hs-slot.up { animation: hs-glow 1.6s steps(2) 2; outline: 1px solid rgba(255, 255, 0, .4); outline-offset: -1px; }
-@keyframes hs-glow { 50% { filter: brightness(1.45); } }
-.hs-total { justify-content: center; gap: 6px; }
-.card-hiscores:hover .hs-grid { box-shadow: inset 1px 1px 0 #5d5242, inset -1px -1px 0 #221d16, 0 0 0 2px var(--muted); }
-@media (prefers-reduced-motion: reduce) { .hs-slot.up { animation: none; } }
-
-/* ---------- Footer ---------- */
-.foot { display: flex; justify-content: flex-end; gap: 12px; padding: 8px 10px 0; font-size: 12px; color: var(--muted); }
-.as-of { text-align: right; }
-
 /* ---------- Tablet: two columns ---------- */
 @media (min-width: 720px) {
-  .page { max-width: none; padding: 40px 40px 32px; gap: 24px; }
-  .head { padding: 0 6px; }
-  .head-date { gap: 12px; }
-  .eyebrow { font-size: 16px; }
-  .date { font-size: 56px; line-height: .85; letter-spacing: -.045em; }
-  .clocks { flex-direction: row; gap: 32px; }
-  .clock { flex-direction: column; gap: 2px; }
-  .clock-label { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
-  .clock-time { font-size: 20px; }
-  .clock-home { order: 0; }
-  .clock-home .clock-label { display: block; text-align: right; }
-  .clock-here { margin: 0; font-size: 40px; letter-spacing: 0; }
-  .clocks { flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; row-gap: 8px; }
-  .stale { flex-basis: 100%; margin: 0; padding: 0; background: none; text-align: right; }
-  .say { padding: 0 6px; font-size: 19px; }
-  .apps { padding: 4px 6px 4px; }
-  .foot { justify-content: flex-start; padding: 0 6px; }
-  .as-of { text-align: left; }
-
   /* Tablet: the cards flow down two newspaper columns, in reading order. */
-  .cols { display: block; columns: 2; column-gap: 16px; }
-  .col { display: contents; }
-  .cols > .col > .card, .cols > .card { break-inside: avoid; margin-bottom: 16px; }
   .card { padding: 22px 24px 8px; border-radius: var(--r-2); }
   .card-start { padding: 26px; }
   .start-text { font-size: 36px; line-height: 1.05; letter-spacing: -.025em; }
-  .card-row { padding: 20px 24px; }
-  .proj-turn { padding: 16px; border-radius: var(--r-2); }
-  .proj-turn .proj-name { font-size: 17px; }
   /* Wide: the age sits over the buttons on the right, the words on the left. */
   .park { grid-template-areas: "from age" "what btns"; column-gap: 16px; }
   .park-btns { margin-top: 0; align-self: center; }
@@ -546,95 +294,32 @@ details.fold[open] > summary .tag::after { content: ''; }
   .pbtn { min-height: 34px; padding: 0 12px; }
 }
 
-/* ---------- Laptop and PC: now, projects, and the week across the bottom ----------
- * Left is now (01 Start, 02 Today), right is Projects over Arsenal; both columns end on one
- * line. Under them the week band: seven day columns, today first. The Coming up card is the
- * narrow screens' version of the band, so it goes here. */
-.week-band { display: none; }
-
 @media (min-width: 1100px) {
-  .page { max-width: 1320px; padding: 44px 48px 32px; gap: 28px; }
-  .date { font-size: 60px; }
-  .say { font-size: 20px; margin-top: -10px; }
-  .clock-here { font-size: 58px; }
   /* Start with is the loudest thing on the page: the one next thing. */
   .card-start { padding: 28px 30px 30px; gap: 14px; }
   .start-text { font-size: 48px; line-height: 1; letter-spacing: 0; }
   /* Left: now (Start, Today, Gym, Parked), the full height. Right: Read for you across both
    * columns (hidden with nothing read: the week moves up), the week under it, then Projects and Arsenal, Lately and Hiscores. The last row takes the
    * slack, so the week sits right under the top cards however long the left column runs. */
-  .page { max-width: 1400px; }
-  .cols { display: grid; columns: auto; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "a c c" "a w w" "a d e"; grid-template-rows: auto auto 1fr; gap: 20px; align-items: start; }
-  .col { display: flex; gap: 20px; }
-  .cols > .col > .card, .cols > .card { margin-bottom: 0; }
-  .col-a { grid-area: a; }
-  .col-c { grid-area: c; }
-  .col-d { grid-area: d; }
-  .col-e { grid-area: e; }
-  .week-band { grid-area: w; }
-  .col-c { align-self: stretch; }
-  .col-c > .card:last-of-type { flex: 1; }
   /* Nothing read lately: no empty row above the week. */
-  .cols:has(#intake[hidden]) { grid-template-areas: "a w w" "a d e"; grid-template-rows: auto 1fr; }
-  .cols:has(#intake[hidden]) > .col-c { display: none; }
-  #coming { display: none; }
-  .tiles { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
   .park { grid-template-areas: "from age" "what what" "btns btns"; }
   .park-btns { margin-top: 10px; align-self: start; }
-
-  .week-band { display: flex; padding: 22px 24px 24px; }
-  .band-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 10px; min-height: 150px; }
-  .bd { min-width: 0; padding: 0 11px; }
-  .bd:first-child { padding-left: 0; }
-  .bd:last-child { padding-right: 0; }
-  .bd + .bd { border-left: 1px solid var(--rule); }
-  .bd-head { display: flex; flex-direction: column; gap: 3px; margin-bottom: 14px; }
-  .bd-wd { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-  .bd-num { font-size: 34px; font-weight: 600; line-height: 1; letter-spacing: -.03em; }
-  .bd.today .bd-num { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; text-decoration-color: var(--muted); }
-  .bd-items { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
-  .bi { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; line-height: 1.35; }
-  .bi-time { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12px; font-weight: 500; color: var(--muted); }
-  .bi-time .nd { width: 8px; height: 8px; }
-  .bi-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-  .bi-place { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bi-fact .bi-title { color: var(--muted); }
-  .bi-bday .bi-title { font-weight: 600; }
-  .bi-crest { width: 16px; height: 16px; object-fit: contain; }
-  .bi-live { font-weight: 600; color: var(--arsenal); }
-  .bi-more { font-size: 12px; color: var(--muted); }
-  .bi.is-new::before { left: -9px; top: 1px; margin-top: 0; }
-  .bd:first-child .bi.is-new::before { left: -12px; }
 }
 
 /* ===================== The strip bay =====================
  * Everything above lays the page out; this layer dresses it. Racks hold strips; a strip is
- * paper with a coloured holder edge and, where it has one, a time field ruled off on the left.
- * Labels speak in Barlow Condensed caps, words in Barlow. */
+ * paper with a coloured holder edge and, where it has one, a time field ruled off on the left. */
 /* Labels read as words: plain case, no tracking. Condensed is kept for figures and buttons. */
-.tprog-done, .pill, .pbtn, .bi-time, .tmeta, .card-link, .seg button, .wk-more {
+.pbtn, .card-link, .seg button, .wk-more {
   font-family: var(--sans);
 }
-.num, .sub-head, .clock-label, .bd-wd, .tile-label, .read-kind, .fold-from, .start-go, .more-link, .eyebrow {
+.num, .sub-head, .read-kind, .fold-from, .start-go {
   font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none;
 }
-.tile-label, .sub-head, .fold-from, .read-kind { font-size: 14px; }
+.sub-head, .fold-from, .read-kind { font-size: 14px; }
 .card-note, .feed-when, .read-when, .park-oldest { font-size: 14px; letter-spacing: 0; }
 .card-link { font-size: 15px; font-weight: 600; letter-spacing: .01em; color: var(--muted); }
 .card-link:hover { color: var(--ink); opacity: 1; }
-
-/* The tower: the date in big condensed figures, the clocks by city. */
-.date { font-family: var(--sans); font-weight: 700; letter-spacing: 0; line-height: .86; }
-.eyebrow { color: var(--muted); }
-.clock-here, .clock-time { font-family: var(--sans); font-weight: 600; }
-.clock-time { font-size: 15px; }
-@media (min-width: 720px) { .clock-time { font-size: 26px; } }
-.say { font-weight: 500; }
-
-/* The apps row: rack-coloured tabs. */
-.app-link { height: 38px; background: var(--card); border-radius: var(--r-2); font-size: 15px; font-weight: 600; box-shadow: none; }
-.app-link:hover { background: #F2F4F6; }
 
 /* Cards: white on the page, no shadow (the kit). */
 .card { border-radius: var(--r-2); box-shadow: none; }
@@ -653,38 +338,8 @@ details.fold[open] > summary .tag::after { content: ''; }
 .row.task { padding: 11px 0 11px 16px; font-size: 17px; }
 .row.task::before, .read-row::before { content: ''; position: absolute; left: 0; top: 50%; width: 5px; height: 18px; margin-top: -9px; border-radius: 1px; background: var(--h-task); }
 .read-needs::before { background: var(--accent); }
-.task-name { font-weight: 500; }
-.tmeta { padding: 0; background: none; color: var(--muted); font-size: 15px; font-weight: 600; letter-spacing: .02em; }
-.tmeta-near { background: none; color: var(--amber-ink); }
-.rows-done { margin-top: 0; }
-.row.task.task-done { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--muted); }
-.row.task.task-done::before { background: #B3BBC4; }
-.task-done .tick { display: none; }
-.row.evt { font-size: 17px; }
-.tile .soon-text, .bi .soon-text { color: var(--paper-ink); }
-.tile .near-text, .bi .near-text { color: var(--paper-amber); }
-.bi .nd { border-color: var(--paper-2); }
-.bi .nd.next, .bi .nd.on { background: var(--paper-ink); border-color: var(--paper-ink); }
-.bi .nd.next::after { border-color: var(--paper-ink); }
-.more-link { min-height: 40px; border-top: 0; color: var(--muted); }
 .sub-head { padding-bottom: 6px; }
 .sub-count { opacity: 1; color: var(--muted); }
-
-/* Today's count: the number left, and one tick per thing on today's list (done ones filled). */
-.tprog { padding: 16px 2px 12px; }
-.tprog-big { font-family: var(--sans); font-size: 44px; font-weight: 700; letter-spacing: 0; }
-.tprog-done { font-size: 16px; letter-spacing: .02em; }
-.tticks { display: grid; grid-template-columns: repeat(var(--n, 10), minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
-.tticks i { height: 5px; border-radius: 1px; background: #C4CBD3; }
-.tticks i.on { background: var(--done); }
-
-/* Fact strips (dinner, eating out, bins, cleaning, yesterday): short strips, amber holder. */
-.tiles { gap: 5px; }
-.tile { background: var(--card); color: var(--ink); border-radius: var(--r-2); border: 0; padding: 12px 14px; box-shadow: none; }
-.tile-label, .tile-sub { color: var(--paper-2); }
-.tile .accent-text { color: var(--paper-green); }
-.wins i { background: var(--done); }
-.wins b { color: var(--paper-2); }
 
 /* Read for you: one row per letter, the kind in condensed caps; a letter that needs Paul gets
  * the green tick and green words. */
@@ -698,49 +353,7 @@ details.fold[open] > summary .tag::after { content: ''; }
 .pbtn { border-radius: var(--r-pill); font-size: 15px; letter-spacing: .02em; }
 
 /* Projects and Lately stay on the rack: icon, name, time. */
-.pill { font-size: 13px; letter-spacing: .06em; border-radius: var(--r-pill); background: var(--accent-fill); }
-.proj-turn { background: var(--accent-soft); border-radius: var(--r-2); }
-.fx-next { font-family: var(--sans); font-size: 20px; font-weight: 700; letter-spacing: .01em; }
 .feed-row, .chip { font-size: 15px; }
-
-/* The week: seven bays, the day's strips standing in each. Today's bay is lit. */
-@media (min-width: 1100px) {
-  .band-days { gap: 6px; }
-  .bd { padding: 8px 7px 10px; border-radius: var(--r-1); background: var(--inner); }
-  .bd:first-child { padding-left: 7px; }
-  .bd:last-child { padding-right: 7px; }
-  .bd + .bd { border-left: 0; }
-  .bd.today { background: #F6F7F9; box-shadow: inset 0 0 0 1px #A9B2BC; }
-  .bd-head { flex-direction: row; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
-  .bd-num { font-family: var(--sans); font-size: 26px; font-weight: 700; letter-spacing: 0; color: var(--ink); }
-  .bd.today .bd-num { text-decoration: none; }
-  .bd-items { gap: 5px; }
-  .bi { padding: 6px 6px 7px; background: var(--paper); color: var(--paper-ink); border-left: 6px solid var(--h-event); border-radius: var(--r-1); font-size: 13px; box-shadow: inset 0 0 0 1px var(--rule); }
-  .bi-time { color: var(--paper-2); font-size: 14px; font-weight: 600; letter-spacing: .02em; }
-  .bi-place { color: var(--paper-2); }
-  /* Condensed in the narrow bays, so a word fits its strip instead of breaking in two. */
-  .bi-title { font-family: var(--sans); font-size: 15px; font-weight: 500; line-height: 1.2; overflow-wrap: break-word; hyphens: auto; }
-  .bi-fact, .bi-bday { border-left-color: var(--h-fact); }
-  .bi-fact .bi-title { color: var(--paper-ink); }
-  .bi-arsenal { border-left-color: var(--h-ars); }
-  .bi-live { color: var(--due-text); }
-  .bi:has(.nd.next) { box-shadow: 0 0 0 2px var(--ink); }
-  .bi.bi-more { padding: 2px 2px 0; background: none; border: 0; box-shadow: none; color: var(--muted); }
-}
-
-/* ---------- The read-outs (PC): next thing, left today, tonight, between the date and the clocks ----------
- * Tower read-outs: a small label, one big condensed figure, one line under it. Next turns amber in
- * its last ten minutes. On the PC they replace the sentence under the date, which says the same. */
-.readouts { display: none; }
-@media (min-width: 1100px) {
-  .readouts { flex: 1; min-width: 0; max-width: 900px; margin: 0 32px 0 auto; display: grid; grid-template-columns: repeat(var(--ro, 3), minmax(0, 1fr)) minmax(0, 1.3fr); gap: 12px; align-self: center; }
-  .readouts[hidden] { display: none; }
-}
-.ro { min-width: 0; padding: 12px 16px 14px; background: var(--card); border-radius: var(--r-2); box-shadow: none; }
-.ro-k { display: block; font-size: 14px; font-weight: 600; color: var(--muted); }
-.ro-v { display: block; margin-top: 2px; font-family: var(--sans); font-size: 36px; font-weight: 700; line-height: 1; letter-spacing: 0; }
-.ro-s { display: block; margin-top: 5px; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ro-near .ro-v { color: var(--amber-ink); }
 
 /* ---------- The energy dial: Wired, Normal, Drained (approved 2026-10-21) ----------
  * Three buttons in a recess; each a battery whose fill shows the level, and the word. The one on is
@@ -753,8 +366,6 @@ details.fold[open] > summary .tag::after { content: ''; }
 .dial-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .dial-btn > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .batt { display: block; flex: none; }
-.ro-energy { padding: 12px 12px 12px; }
-.ro-energy .dial { margin-top: 7px; }
 
 /* Start with, with a level on: the pick, its line (Today or Soon, the date), the note in the label
  * row, and two quiet buttons on the strip. */
@@ -783,11 +394,6 @@ details.fold[open] > summary .tag::after { content: ''; }
 .en-part { display: flex; align-items: center; font-size: 14px; font-weight: 600; color: var(--muted); }
 .en-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 54px; border-radius: var(--r-1); }
 .en-word { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
-.en-wired { background: #2F3842; color: #FFFFFF; }
-.en-normal { background: var(--paper); color: var(--paper-ink); box-shadow: inset 0 0 0 1px var(--rule); }
-.en-drained { background: #EBCB86; color: #4D3100; }
-.en-none { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--btn-rule); }
-.en-none .en-word { font-weight: 500; }
 .en-facts { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 10px 0 0; font-size: 15px; font-weight: 500; }
 .en-facts:empty { display: none; }
 @media (max-width: 719.98px) {
@@ -814,14 +420,8 @@ details.fold[open] > summary .tag::after { content: ''; }
 .card-wait .card-head .num { white-space: nowrap; }
 .card-wait .wait-side { margin-left: auto; }
 .card-wait .sub-count { white-space: nowrap; }
-.wait-rows { padding: 6px 0 2px; }
 /* One line each, the rest on hover. */
-.wait-row .task-name { font-weight: 400; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wait-row b { font-weight: 600; }
-.wait-row.due::before { background: var(--h-fact); }
 .wait-for { color: var(--muted); }
-.wait-row .tmeta { align-self: center; }
-.card-wait .more-link { min-height: 36px; }
 
 .wait-form { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 4px; padding: 14px 14px 12px; background: var(--paper); color: var(--paper-ink); border-radius: var(--r-1); box-shadow: inset 0 0 0 1px var(--rule); }
 .wf-row { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
@@ -894,7 +494,7 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
 /* ---------- The Dread meter (approved 2026-10-22) ----------
  * Start is the one green button beside the pick. While a timer runs the strip is set down square
  * (no tilt), its line says "Running since" in green, and under it the question: five square numbers
- * in Barlow Condensed (the chosen one filled), a quiet Skip and, on the right, a quiet Stop. */
+ * (the chosen one filled), a quiet Skip and, on the right, a quiet Stop. */
 .start-acts .pbtn-today { border: 0; background: var(--accent-fill); color: var(--on-accent); }
 .start-acts .pbtn-today:hover { background: var(--accent-fill-press); }
 .card-start.is-running { transform: none; }
@@ -995,15 +595,15 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
 .dh-names { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
 .dh-name { min-height: 44px; padding: 0 14px; border: 1px solid var(--btn-rule); border-radius: var(--r-1); background: var(--paper); color: var(--paper-ink); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .dh-name[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
-.decide-link, .arch-more { align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font-family: var(--sans); font-size: 15px; font-weight: 600; cursor: pointer; }
+.decide-link { align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font-family: var(--sans); font-size: 15px; font-weight: 600; cursor: pointer; }
 .decide-link { margin: -4px 0 -10px; }
-.decide-link:hover, .arch-more:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.decide-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 @media (min-width: 720px) {
   .decide-name { font-size: 30px; }
 }
 @media (min-width: 720px) and (pointer: fine) {
   .dh-name { min-height: 36px; }
-  .decide-link, .arch-more { min-height: 36px; }
+  .decide-link { min-height: 36px; }
 }
 @media (max-width: 719.98px) {
   #decide { order: 1; }
@@ -1064,7 +664,7 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
 
 /* ---------- The Oracle question (Phase 6, approved 2026-10-22) ----------
  * Sundays: a white card on top of the Week view: the small heading and Past weeks, the question in
- * large type (Barlow 500, 30 px on the PC, up to 900 px wide), Your answer, Save answer (green) and a
+ * large type (30 px on the PC, up to 900 px wide), Your answer, Save answer (green) and a
  * quiet Not this week; once answered "You said" with Change, once put aside "Put aside.".
  * Other days: one white line under the header, the question cut to one line, Answer and Past weeks. */
 .card-oracle { gap: 0; padding: 22px 20px 20px; background: var(--paper); color: var(--paper-ink); border-radius: var(--r-1); box-shadow: none; }
@@ -1118,7 +718,7 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
   .ol-form { padding-bottom: 6px; }
 }
 @media (min-width: 720px) and (pointer: fine) {
-  .or-past, .ol-past, .ol-done a, .feed-sky, .wait-net { min-height: 34px; margin: -6px 0; }
+  .or-past, .ol-past, .ol-done a { min-height: 34px; margin: -6px 0; }
   .ol-past { position: relative; }
   .ol-past::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; margin-top: -22px; } /* 44 px to tap, as Past weeks above */
   .or-text-btn { min-height: 34px; margin: -8px 0 -8px 2px; }
@@ -1127,7 +727,7 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
 /* ---------- Restless? (approved 2026-10-24, boards RestMorning, RestAdd, RestWeek) ----------
  * A rack card under Start with, only while the dial says wired. How long Paul has (one line, then
  * chips, the chosen one filled ink) and Go in green; the pick as a paper strip with a sage holder edge,
- * its name big in Barlow Condensed, then Done (green), Not for me and Another; under them how many
+ * its name big, then Done (green), Not for me and Another; under them how many
  * fitted and Add one, which opens a paper form in place of the rest. Nothing moves. */
 .card-rest { gap: 10px; padding-bottom: 10px; }
 .card-rest .card-head { align-items: baseline; }
@@ -1171,7 +771,6 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
   .rest-name { font-size: 36px; }
 }
 @media (max-width: 719.98px) {
-  #restless { order: 1; }
   .rest-form .wf-seg[data-rf="kind"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rest-acts .pbtn { padding: 0 14px; }
 }
@@ -1194,134 +793,20 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
 .rk-bar i { display: block; height: 100%; background: var(--done); }
 .rk-n { font-family: var(--sans); font-size: 18px; font-weight: 600; text-align: right; }
 
-/* ===================== The kit's layout (Phase 3, approved 2026-12-06) =====================
- * From the approved mockup (Claude Design canvas, Phase 2), in place of Focus (2026-11-04).
- * The head on every width: the date as a small line, The Hague's time as the big number, one line
- * about the day, the apps; Miami and Guayaquil on the right. The PC (1100 px and up): two columns
- * (Start with and the rest of Today | Coming up, a rail from now), the day's facts in one row under
- * both, and the tray along the bottom edge; every other card opens from the tray as a panel. The
- * phone is one column in the same order: the head, Start with, Today, Coming up, the facts, the rest.
- * Selectors under .head are doubled on purpose, so they win over the older header rules above. */
-
-.next-line, .tray { display: none; }
-.tskill { display: none; }
-.due-text { color: var(--due-text); }
-
-/* ---------- The head, every width ---------- */
-.head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "date clocks" "now clocks" "say say" "apps apps";
-  align-items: start; column-gap: 16px; row-gap: 4px; padding: 6px 10px 2px; isolation: auto; }
-.head > .date { grid-area: date; margin: 0; font: 400 15px/1.3 var(--sans); letter-spacing: 0; color: var(--muted); white-space: nowrap; }
-.head > .now { grid-area: now; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; min-width: 0; }
-.head .clock-here { margin: 0; font-family: var(--sans); font-size: 64px; font-weight: 700; line-height: .95; letter-spacing: -.01em; color: var(--ink); }
-.head .stale { order: 0; flex: none; margin: 0; padding: 4px 10px; border-radius: var(--r-pill); background: var(--amber-bg); color: var(--amber-ink); font-size: 13px; font-weight: 600; text-align: left; white-space: nowrap; }
-.head > .say { grid-area: say; margin: 0; padding: 4px 0 0; font-size: 17px; font-weight: 400; line-height: 1.35; color: var(--ink-2); }
-.head > .apps { grid-area: apps; padding: 8px 0 0; margin: 0; }
-.head > .readouts { display: none !important; }
-.head > .clocks { grid-area: clocks; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding-top: 24px; }
-.head .clock { display: flex; flex-direction: row; align-items: baseline; gap: 6px; text-align: right; }
-.head .clock-label { font-family: var(--sans); font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-.head .clock-time { font-family: var(--sans); font-size: 20px; font-weight: 600; color: var(--ink); }
-
 /* Every tap presses in (the kit): the apps, the side words, the links, Start with. */
-.apps-side, .card-link, .more-link, .tchip, .panel-x { transition: transform var(--t-press) var(--ease), color var(--t-press) var(--ease), background-color var(--t-press) var(--ease); }
-.apps-side:active, .card-link:active, .more-link:active, .tchip:active, .panel-x:active, .seg button:active, .rest-chip:active, .dh-name:active, .wk-more:active { transform: scale(var(--press)); }
+.card-link { transition: transform var(--t-press) var(--ease), color var(--t-press) var(--ease), background-color var(--t-press) var(--ease); }
+.card-link:active, .seg button:active, .rest-chip:active, .dh-name:active, .wk-more:active { transform: scale(var(--press)); }
 .card-start { transition: transform var(--t-press) var(--ease); }
-
-/* ---------- The day's facts, every width: small white cards, each with its own small icon ---------- */
-.facts { display: block; }
-.facts[hidden] { display: none; }
-.facts .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 0; }
-.facts .tile { display: grid; grid-template-columns: 20px minmax(0, 1fr); grid-template-areas: "ico label" "value value" "sub sub"; align-items: center;
-  column-gap: 8px; row-gap: 3px; padding: 12px 14px; background: var(--card); color: var(--ink); border: 0; border-radius: var(--r-2); box-shadow: none; --tint: #EEF0F3; --tint-ink: var(--muted); }
-.facts .tile-ico { grid-area: ico; display: grid; place-items: center; width: 20px; height: 20px; border-radius: var(--r-1); background: var(--tint); color: var(--tint-ink); }
-.facts .tile-ico svg { width: 14px; height: 14px; }
-.facts .tile-dot::after { content: ''; width: 4.5px; height: 4.5px; border: 1px solid currentColor; border-radius: 50%; box-sizing: border-box; } /* a kind with no glyph of its own */
-.facts .tile-ico img { width: 20px; height: 20px; border-radius: 5px; }
-.facts .tile-label { grid-area: label; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }
-.facts .tile-value { grid-area: value; font-size: 17px; font-weight: 600; line-height: 1.25; -webkit-line-clamp: 2; }
-.facts .tile-sub { grid-area: sub; font-size: 14px; color: var(--muted); }
-.facts .tile .accent-text { color: var(--accent-text); }
-.facts .tile[data-k="dinner"], .facts .tile[data-k="dough"] { --tint: #FDEBDD; --tint-ink: #B4541A; }
-.facts .tile[data-k="eating-out"] { --tint: #FBE4E6; --tint-ink: #A3313A; }
-.facts .tile[data-k="bins"] { --tint: #E6E9ED; --tint-ink: #4d535b; } /* neutral: green means done */
-.facts .tile[data-k="cleaning"] { --tint: #ECE6F7; --tint-ink: #6A4BB0; }
-.facts .tile[data-k="birthday"] { --tint: #FCEBD0; --tint-ink: #A0620A; }
-.facts .tile[data-k="countdown"] { --tint: #E3EEF9; --tint-ink: #2F64A3; }
-.facts .tile[data-k="chases-due"] { --tint: #F7EAD0; --tint-ink: #8A5300; }
-.facts .tile[data-k="yesterday"] { --tint: #E2F3EA; --tint-ink: var(--done-text); }
-/* A fact that opens something: the same card, a small chevron at the end of its label row, and it
-   presses in like every tap; a hairline on hover, the steel ring on focus. */
-.facts a.tile { grid-template-columns: 20px minmax(0, 1fr) auto; grid-template-areas: "ico label go" "value value value" "sub sub sub";
-  text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  transition: transform var(--t-press) var(--ease), box-shadow var(--t-press) var(--ease); }
-.facts a.tile:hover { box-shadow: inset 0 0 0 1px var(--rule); }
-.facts a.tile:active { transform: scale(var(--press)); }
-.facts a.tile:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-.facts .tile-go { grid-area: go; display: grid; place-items: center; width: 16px; height: 20px; color: var(--muted); }
-.facts .tile-go svg { width: 16px; height: 16px; }
 
 /* ---------- The phone: one column in the PC's order ---------- */
 @media (max-width: 719.98px) {
-  #start { order: 1; } .card-today { order: 2; } #coming { order: 3; } .cols > .facts { order: 4; }
-  #decide, #restless { order: 5; } #projects { order: 6; } #waiting { order: 7; } #intake, #spend { order: 8; }
-  #lift { order: 9; } #hiscores { order: 10; } #feed { order: 11; } #parked { order: 12; } #arsenal { order: 13; }
   .card-start { padding: 8px 10px; }
   .card-start .num { font-size: 15px; color: var(--accent-text); }
 }
-@media (min-width: 720px) {
-  .head { padding: 0 6px; row-gap: 6px; }
-  .head .clock-here { font-size: 80px; }
-  .head > .say { font-size: 19px; }
-  .head > .clocks { flex-direction: row; gap: 28px; padding-top: 26px; }
-  .head .clock { flex-direction: column; align-items: flex-end; gap: 0; }
-  .head .clock-label { font-size: 14px; }
-  .head .clock-time { font-size: 26px; }
-  .cols > .facts { break-inside: avoid; margin-bottom: 16px; }
-}
-
-/* ---------- The panels' ×: only on a panel (the PC) ---------- */
-.panel-x, .panel-head { display: none; }
 
 @media (min-width: 1100px) {
   /* The page: the mockup's 96 px sides at 1440 wide, less on a smaller screen; room at the foot for the tray. */
   :root, :root[data-theme] { --pad-x: clamp(40px, 6.667vw, 96px); }
-  .page { max-width: 1440px; padding: 44px var(--pad-x) calc(var(--tray-h, 72px) + 32px); gap: 32px; }
-
-  /* The head: the clock is the loudest number on the page. */
-  .head { grid-template-areas: "date clocks" "now clocks" "say clocks" "apps clocks"; column-gap: 32px; row-gap: 6px; padding: 0; align-items: start; }
-  .head > .date { font-size: 16px; }
-  .head .clock-here { font-size: 96px; }
-  .head > .say { padding: 0; font-size: 20px; }
-  .head > .clocks { gap: 32px; padding-top: 30px; }
-  .head .clock-label { font-size: 14px; }
-  .head .clock-time { font-size: 30px; }
-  .head .stale { align-self: center; }
-
-  /* The apps: quiet icons under the line, names on hover, the side pages as words after them. */
-  .head > .apps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 8px 0 0; }
-  .apps-main { display: flex; gap: 6px; flex: 0 1 auto; }
-  .app-link { width: var(--tap); height: var(--tap); padding: 0; justify-content: center; background: transparent; box-shadow: none; border-radius: var(--r-2); }
-  .app-link:hover { background: var(--card); }
-  .app-link .chip-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .app-link .chip-ico { width: 34px; height: 34px; border-radius: 8px; }
-  .apps-more { margin-left: 4px; }
-  .apps-side { min-height: var(--tap); font-size: 15px; font-weight: 500; color: var(--muted); }
-
-  /* Two columns: now on the left, Coming up on the right; the facts in one row under both. */
-  .cols { display: grid; columns: auto; grid-template-columns: minmax(0, 1fr) 400px; grid-template-areas: "a c" "f f"; grid-template-rows: auto auto;
-    column-gap: 72px; row-gap: 36px; width: 100%; margin: 0; align-items: start; }
-  .cols:has(#intake[hidden]) { grid-template-areas: "a c" "f f"; grid-template-rows: auto auto; }
-  .cols:has(#intake[hidden]) > .col-c, .col-c { display: flex; }
-  .col { display: flex; flex-direction: column; gap: 28px; }
-  .col-a { grid-area: a; }
-  .col-a > * { order: 4; }
-  .col-a > .card-start { order: 1; }
-  .col-a > .card-today { order: 3; }
-  .col-c { grid-area: c; align-self: start; gap: 14px; }
-  .cols > .facts { grid-area: f; margin: 0; }
-  .col-d, .col-e { display: contents; }
-  .cols > .col > .card, .cols > .card { margin-bottom: 0; }
-  .week-band { display: none !important; }
 
   /* Start with: the label in steel (it needs Paul), Open on the right, the task as big words. */
   .card-start { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "link link" "acts dial";
@@ -1342,144 +827,23 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
   .start-acts { grid-area: acts; padding: 0; }
   .start-acts .pbtn:not(.pbtn-today) { background: transparent; box-shadow: inset 0 0 0 1px var(--btn-rule); }
   .start-dread, .start-music { grid-column: 1 / -1; }
-
-  /* Then today: "Then today · 4 of 6 left" over a rule, Open To-do on the right, 52 px rows. */
-  .card-today { padding: 0; background: none; box-shadow: none; border-radius: 0; }
-  .card-today .card-head { align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
-  .card-today .card-head .num { padding: 0; font-size: 15px; font-weight: 600; color: var(--muted); }
-  .card-today .head-ico { display: none; }
-  .today-count { margin: 0; font-size: 15px; font-weight: 600; color: var(--muted); }
-  .today-count:empty { display: none; }
-  .card-today .card-link { padding: 12px 0; margin: -12px 0; font-family: var(--sans); font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
-  .card-today .card-link:hover { color: var(--ink); }
-  .card-today .rows { padding-top: 0; }
-  .card-today .rows > * + * { border-top: 0; }
-  .card-today .rows .task { min-height: var(--row); padding: 6px 0; gap: 14px; font-size: 22px; line-height: 1.3; border: 0; }
-  .card-today .rows .task::before { display: none; }
-  .card-today .task-name { font-weight: 400; }
-  .card-today .tmeta { font-family: var(--sans); font-size: 15px; font-weight: 500; letter-spacing: 0; }
-  .card-today .row.empty { min-height: var(--row); align-items: center; padding: 0; font-size: 20px; }
-  .card-today .more-link { min-height: var(--tap); font-family: var(--sans); font-size: 15px; font-weight: 500; color: var(--muted); }
-  /* Bullets: the skill the task trains as a grey silhouette (the icon is the mask), else an empty grey ring.
-     Grey: an open to-do is not done, and it is not asking for anything. */
-  .tskill { display: grid; place-items: center; flex: none; width: 22px; height: 22px; }
-  .tskill::after { content: ''; width: 22px; height: 22px; background: var(--glyph); -webkit-mask: var(--sk) center / contain no-repeat; mask: var(--sk) center / contain no-repeat; }
-  .tskill-none::after { width: 18px; height: 18px; border-radius: 50%; background: none; box-shadow: inset 0 0 0 2px var(--ring); -webkit-mask: none; mask: none; }
-
-  /* Coming up: a rail from now. A thin line, a dot and "now" on top, then one event per line. */
-  #coming { display: flex; flex-direction: column; gap: 14px; padding: 0; background: none; box-shadow: none; border-radius: 0; }
-  #coming > .num { padding: 0; border: 0; font-size: 15px; font-weight: 600; color: var(--muted); }
-  #days.rows > * + * { border-top: 0; }
-  .rail { position: relative; display: flex; flex-direction: column; padding-left: 22px; }
-  .rail::before { content: ''; position: absolute; left: 5px; top: 8px; bottom: 8px; width: 2px; background: var(--rule); }
-  .rail-now { position: relative; display: flex; align-items: center; gap: 10px; height: 30px; font-size: 14px; font-weight: 600; color: var(--ink); }
-  .rail-now::before { content: ''; position: absolute; left: -22px; top: 9px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); }
-  .rail-now::after { content: ''; flex: 1; height: 1px; background: var(--ink); }
-  .cu { position: relative; display: flex; align-items: center; gap: 16px; min-width: 0; height: 56px; }
-  .cu-time { flex: none; width: 96px; font-family: var(--sans); font-size: 22px; font-weight: 600; color: var(--muted); white-space: nowrap; }
-  .cu-today .cu-time { color: var(--ink); }
-  .cu-title { flex: 1; min-width: 0; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cu-title .crest { width: 18px; height: 18px; margin-right: 6px; object-fit: contain; vertical-align: -2px; }
-  .cu-side { flex: none; font-size: 14px; color: var(--muted); white-space: nowrap; }
-  .cu-side.near-text { color: var(--amber-ink); }
-  .cu-empty { font-size: 18px; color: var(--muted); }
-  .cu.is-new::before { left: -18px; top: 50%; }
-  .cu-more { margin: 2px 0 0 22px; font-size: 15px; color: var(--muted); }
-  #coming .card-foot { padding: 0 0 0 22px; font-size: 14px; }
-
-  /* The facts: one row across the page. Five share the width at 1440 as in the mockup; the
-     narrower minimum keeps a sixth or seventh (a chase due, a night out) on the same row, so the
-     page still ends above the tray (7 fit at 1440, 6 at 1280, 5 at 1100). */
-  .facts .tiles { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
-  .facts .tile { padding: 16px 18px; row-gap: 4px; }
-  .facts .tile-value { font-size: 20px; line-height: 1.25; -webkit-line-clamp: 1; }
-  /* Under 1280: a little less gap and padding. */
-  @media (max-width: 1279px) {
-    .facts .tiles { gap: 12px; }
-    .facts .tile { padding: 14px; }
-    .facts .tile-value { font-size: 18px; }
-  }
-
-  /* The cards behind the tray: out of the page until their chip opens one as a panel above the row. */
-  #projects, #waiting, #intake, #feed, #parked, #arsenal, #lift, #hiscores, #restless, #decide, #spend { display: none !important; }
-  .page[data-open="restless"] #restless:not([hidden]), .page[data-open="decide"] #decide:not([hidden]),
-  .page[data-open="projects"] #projects:not([hidden]), .page[data-open="waiting"] #waiting:not([hidden]),
-  .page[data-open="intake"] #intake:not([hidden]), .page[data-open="spend"] #spend:not([hidden]),
-  .page[data-open="feed"] #feed:not([hidden]), .page[data-open="parked"] #parked:not([hidden]),
-  .page[data-open="arsenal"] #arsenal:not([hidden]),
-  .page[data-closing="restless"] #restless:not([hidden]), .page[data-closing="decide"] #decide:not([hidden]),
-  .page[data-closing="projects"] #projects:not([hidden]), .page[data-closing="waiting"] #waiting:not([hidden]),
-  .page[data-closing="intake"] #intake:not([hidden]), .page[data-closing="spend"] #spend:not([hidden]),
-  .page[data-closing="feed"] #feed:not([hidden]), .page[data-closing="parked"] #parked:not([hidden]),
-  .page[data-closing="arsenal"] #arsenal:not([hidden]) {
-    display: flex !important; flex-direction: column; position: fixed; z-index: 30; left: 0; right: 0; bottom: calc(var(--tray-h, 72px) + 14px);
-    width: min(680px, calc(100vw - 96px)); margin: 0 auto; max-height: calc(100vh - var(--tray-h, 72px) - 80px); overflow: auto;
-    padding: 20px 24px 16px; background: var(--card); border-radius: var(--r-3);
-    box-shadow: 0 18px 48px rgba(21, 24, 28, .16), 0 0 0 1px var(--rule);
-    animation: sheet-in var(--t-sheet) var(--ease) both; }
-  /* Leaving: the exit is quicker, and the panel takes no clicks on its way out. */
-  .page[data-closing="restless"] #restless:not([hidden]), .page[data-closing="decide"] #decide:not([hidden]), .page[data-closing="projects"] #projects:not([hidden]),
-  .page[data-closing="waiting"] #waiting:not([hidden]), .page[data-closing="intake"] #intake:not([hidden]), .page[data-closing="spend"] #spend:not([hidden]),
-  .page[data-closing="feed"] #feed:not([hidden]), .page[data-closing="parked"] #parked:not([hidden]), .page[data-closing="arsenal"] #arsenal:not([hidden]) {
-    z-index: 29; pointer-events: none; animation: sheet-out var(--t-exit) var(--ease) both; }
-  /* The title row: the heading in ink, its note, and room on the right for the ×. */
-  .page[data-open] .card:not(.card-today) > .card-head, .page[data-closing] .card:not(.card-today) > .card-head { align-items: center; min-height: var(--tap); padding: 0 52px 6px 0; }
-  .page[data-open] .card:not(.card-today) > .card-head .num, .page[data-closing] .card:not(.card-today) > .card-head .num { padding: 0; font-size: 18px; font-weight: 600; color: var(--ink); }
-  .page[data-open] .card > .panel-x, .page[data-closing] .card > .panel-x { display: grid; place-items: center; position: absolute; top: 14px; right: 14px; z-index: 1;
-    width: var(--tap); height: var(--tap); padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .panel-x::before { content: ''; position: absolute; width: 32px; height: 32px; border-radius: 50%; background: var(--inner); transition: background-color var(--t-press) var(--ease); }
-  .panel-x svg { position: relative; }
-  .panel-x:hover { color: var(--ink); }
-  .panel-x:hover::before { background: #E4E7EB; }
-  .panel-x:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 0; }
-  /* Arsenal: its own head in the panel, then the crest beside the match. */
-  .page[data-open="arsenal"] #arsenal:not([hidden]), .page[data-closing="arsenal"] #arsenal:not([hidden]) { display: grid !important; grid-template-columns: 40px minmax(0, 1fr);
-    grid-template-areas: "head head" "crest body"; column-gap: 14px; row-gap: 8px; align-items: center; padding: 20px 24px 22px; }
-  #arsenal > .panel-head { grid-area: head; display: flex; }
-  #arsenal > .fx-crest { grid-area: crest; }
-  #arsenal > .fx { grid-area: body; }
-
-  /* The tray: a still row along the bottom edge, in line with the page, a rule above it. */
-  .tray { display: flex; position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; max-width: 1440px; margin: 0 auto; align-items: center; flex-wrap: wrap; gap: 0 4px;
-    padding: 5px var(--pad-x) 22px; background: var(--ground) linear-gradient(var(--rule), var(--rule)) center top / calc(100% - 2 * var(--pad-x)) 1px no-repeat; border: 0; }
-  .tray[hidden] { display: none; }
-  /* Plain words with the figure in bold; what needs Paul is a steel outline pill, the open one an ink pill.
-     Every chip takes a 44 px tap; a pill is drawn 36 px tall inside it. */
-  .tchip { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 12px; border: 0; border-block: 4px solid transparent; border-radius: var(--r-pill);
-    background: transparent; background-clip: padding-box; color: var(--muted); font: 400 15px/1 var(--sans); text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .tchip:hover { color: var(--ink); opacity: 1; }
-  .tchip:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
-  .tchip b { font-family: var(--sans); font-size: 15px; font-weight: 600; color: var(--ink); transition: color var(--t-press) var(--ease); }
-  .tchip .chip-ico { width: 20px; height: 20px; object-fit: contain; }
-  .tchip .disc { flex: none; }
-  .tchip .near-text { font-weight: 600; color: var(--amber-ink); }
-  .tchip .tchip-sub { color: var(--muted); }
-  .tchip.on { background-color: var(--card); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--accent-ink); font-weight: 600; }
-  .tchip.on .pill { padding: 0; background: none; color: var(--accent-text); font: 500 13px/1 var(--sans); letter-spacing: 0; text-transform: none; }
-  .tchip[aria-expanded="true"] { background-color: var(--ink); box-shadow: none; color: #fff; }
-  .tchip[aria-expanded="true"] b, .tchip[aria-expanded="true"] .tchip-sub, .tchip[aria-expanded="true"] .near-text, .tchip[aria-expanded="true"] .pill { color: #fff; }
-  .foot { display: none; }
 }
-@keyframes sheet-in { from { opacity: 0; translate: 0 calc(12px * var(--dist)); } }
-@keyframes sheet-out { to { opacity: 0; translate: 0 calc(10px * var(--dist)); } }
 
 /* ===================== Phone: 44 px to tap =====================
  * Measured at 390x844 on 2026-11-25: these took a tap in less than 44 px (Open to-do app in 32).
  * Nothing moves and nothing looks different: only the area that takes the tap grows, through an
  * unseen ::after, or through padding that a margin gives back. */
 @media (max-width: 719.98px) {
-  .card-today .card-link { position: relative; padding: 13px 0; margin: -13px 0; }
   .mail-subj { position: relative; padding: 12px 0; margin: -10px 0; }
-  .app-link, .apps-side, .view-switch .seg button, .wk-more, .wk-vac a, .ol-open, .or-past, .ol-past, .rest-list { position: relative; }
-  .app-link::after, .view-switch .seg button::after, .wk-more::after, .wk-vac a::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; margin-top: -22px; }
-  .apps-side::after { content: ''; position: absolute; top: 0; bottom: 0; left: -5px; right: -5px; }
+  .wk-more, .wk-vac a, .ol-open, .or-past, .ol-past, .rest-list { position: relative; }
+  .wk-more::after, .wk-vac a::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; margin-top: -22px; }
   /* Answer sits right under Past weeks: the button takes its own 44 px, the link grows upwards instead. */
   .ol-open { z-index: 1; }
   .ol-past::after { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; }
 }
 
 /* ===================== Kit v2 (2026-12-07): sharp =====================
- * The same layout, polished. Geist for every word and figure; the stronger steel (tokens at the
+ * The stronger steel (tokens at the
  * top); cards with a hairline edge instead of flat white; rounded-square bullets, the same shape as
  * To-do's boxes; and Start with as the hero: the loudest words on the page, set big and tight, with
  * the clock a step behind it. Its one moment: on the day's first open the words rise 10 px into place. */
@@ -1491,17 +855,12 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
   --box-r: 5px;        /* a bullet's corner: To-do's box, drawn smaller */
 }
 
-/* Words: Geist sizes and weights in place of the condensed caps. */
-.num, .sub-head, .bd-wd, .tile-label, .read-kind, .fold-from, .more-link, .eyebrow, .wk-label { font-size: 14px; font-weight: 600; letter-spacing: -.005em; }
+/* Words. */
+.num, .sub-head, .read-kind, .fold-from { font-size: 14px; font-weight: 600; letter-spacing: -.005em; }
 .card-note, .feed-when, .read-when, .park-oldest { font-size: 13px; letter-spacing: 0; }
 .card-link { font-size: 14px; font-weight: 500; letter-spacing: 0; }
 .pbtn { font-size: 14px; font-weight: 600; letter-spacing: -.005em; }
-.seg button, .wk-more, .decide-link, .arch-more, .or-past, .ol-past { letter-spacing: -.005em; }
-.pill { padding: 5px 8px; font-size: 11px; font-weight: 600; letter-spacing: .05em; }
-.tmeta { font-size: 14px; font-weight: 500; letter-spacing: 0; }
-.fx-next { font-size: 17px; font-weight: 600; letter-spacing: -.015em; }
-.tprog-big { font-size: 40px; font-weight: 600; letter-spacing: -.04em; }
-.tprog-done { font-size: 14px; letter-spacing: 0; }
+.seg button, .wk-more, .decide-link, .or-past, .ol-past { letter-spacing: -.005em; }
 .decide-name { font-size: 24px; font-weight: 650; letter-spacing: -.03em; }
 .rest-name { font-size: 26px; font-weight: 650; letter-spacing: -.03em; }
 .ledger-title { font-size: 24px; font-weight: 650; letter-spacing: -.03em; }
@@ -1519,21 +878,7 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
 
 /* Surfaces: a hairline edge, never a rack shadow. The open-air blocks (Start with, and on the PC
    Today and Coming up) stay on the page. */
-.card:not(.card-start), .facts .tile, .or-line { box-shadow: var(--edge); }
-.facts a.tile:hover, .app-link:hover { box-shadow: var(--edge-hover); }
-.app-link { box-shadow: var(--edge); }
-
-/* The head: the date small, the clock in Geist at a lighter weight so Start with leads. */
-.head > .date { font: 500 15px/1.3 var(--sans); letter-spacing: -.005em; }
-.head .clock-here { font-size: 56px; font-weight: 500; line-height: 1; letter-spacing: -.05em; }
-.head .clock-label { font-size: 11px; font-weight: 600; letter-spacing: .06em; }
-.head .clock-time { font-size: 18px; font-weight: 500; letter-spacing: -.02em; }
-.head > .say { letter-spacing: -.012em; }
-@media (min-width: 720px) {
-  .head .clock-here { font-size: 64px; }
-  .head .clock-label { font-size: 12px; }
-  .head .clock-time { font-size: 24px; }
-}
+.card:not(.card-start), .or-line { box-shadow: var(--edge); }
 
 /* Start with, the hero. */
 .card-start .num { font-size: 14px; font-weight: 600; letter-spacing: -.005em; color: var(--accent-text); }
@@ -1543,68 +888,27 @@ button.mail-subj:focus-visible { outline: 2px solid var(--accent-text); outline-
 @media (hover: hover) {
   .start-link:hover .start-go { color: var(--accent-text); translate: calc(3px * var(--dist)) 0; }
 }
-.first .card-start .start-text { animation: hero-in 560ms var(--ease) 140ms both; }
-@keyframes hero-in { from { opacity: 0; translate: 0 calc(10px * var(--dist)); } }
 @media (min-width: 720px) { .start-text { font-size: 44px; } }
 
 /* Bullets on every width: the skill's grey silhouette, else a rounded-square ring; what was done
    today (phone) a small green box with its check. The phone's grey holder bars go. */
-.tskill { display: grid; place-items: center; flex: none; width: 20px; height: 20px; }
-.tskill::after { content: ''; width: 20px; height: 20px; background: var(--glyph); -webkit-mask: var(--sk) center / contain no-repeat; mask: var(--sk) center / contain no-repeat; }
-.tskill-none::after { width: 16px; height: 16px; border-radius: var(--box-r); background: none; box-shadow: inset 0 0 0 1.5px var(--ring); -webkit-mask: none; mask: none; }
-#todayList .row.task::before { display: none; }
-#todayList .row.task { gap: 12px; padding-left: 0; }
 /* Hairlines start at the words, as in To-do (20 px bullet + 12 px gap). */
-#todayList .rows > .task + .task { border-top: 0; background: linear-gradient(var(--rule), var(--rule)) 32px 0 / calc(100% - 32px) 1px no-repeat; }
 /* Today's events line up with the tasks: the dot centred in the bullet's 20 px. */
-#todayList .row.evt { grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 12px; }
-#todayList .row.evt .dotc { width: 20px; }
-#todayList .task-done .tick { display: grid; width: 16px; height: 16px; margin: 0 2px; border-radius: var(--box-r); }
 /* The holder ticks left on the other rows (letters, waiting on) are slimmer. */
 .row.task::before, .read-row::before { width: 3px; height: 16px; margin-top: -8px; border-radius: 2px; }
 .ww::before { width: 3px; border-radius: 2px; }
 
-/* The facts: the value is the line to read. */
-.facts .tile-label { font-size: 13px; font-weight: 500; letter-spacing: -.005em; }
-.facts .tile-value { letter-spacing: -.02em; }
-
 @media (min-width: 1100px) {
-  .head .clock-here { font-size: 72px; }
-  .head .clock-time { font-size: 26px; }
-  .head > .clocks { padding-top: 26px; }
-
   .card-start .num { font-size: 15px; }
   .card-start .start-go, .card-start .start-note { font-size: 15px; }
   .card-start .start-text { font-size: 80px; line-height: .98; letter-spacing: -.042em; }
   .card-start.is-long .start-text { font-size: 60px; line-height: 1.02; letter-spacing: -.038em; }
-  .card-start.is-out .start-text { font-size: 40px; letter-spacing: -.03em; }
-
-  .card.card-today, #coming { box-shadow: none; }
-  #todayList .rows > .task + .task { background: none; }  /* the PC list has no hairlines */
-  .card-today .card-head .num, .today-count, .card-today .card-link, #coming > .num { font-size: 14px; }
-  .card-today .rows .task { gap: 16px; font-size: 20px; letter-spacing: -.017em; }
-  .tskill, .tskill::after { width: 22px; height: 22px; }
-  .tskill-none::after { width: 18px; height: 18px; }
-  .card-today .tmeta { font-size: 14px; }
-
-  .cu { gap: 14px; height: 54px; }
-  .cu-time { width: 104px; font-size: 18px; font-weight: 550; letter-spacing: -.02em; }
-  .cu-title { font-size: 19px; letter-spacing: -.017em; }
-  .cu-side, .rail-now { font-size: 13px; }
-
-  .facts .tile { padding: 16px 18px 17px; }
-  .facts .tile-value { font-size: 19px; }
-
-  .app-link, .app-link:hover { box-shadow: none; }
-  .tchip, .tchip b { font-size: 14px; }
-  .tchip b { font-weight: 600; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .first .card-start .start-text { animation-name: fade; }
+  .card-start.is-out .start-text { font-size: 40px; letter-spacing: -.03em; }  /* the PC list has no hairlines */
 }
 @media (max-width: 719.98px) {
-  /* Geist runs wider than Barlow Condensed: these rows keep their buttons on one line at 375 px. */
-  .decide-acts .pbtn { padding: 0 10px; font-size: 13px; letter-spacing: -.01em; }
+  /* These rows keep their buttons on one line at 375 px. */
+  .decide-acts { gap: 4px; }
+  .decide-acts .pbtn { padding: 0 8px; font-size: 13px; letter-spacing: -.01em; }
   .decide-later { padding: 0 4px; }
   .or-acts .pbtn, .week-view .or-acts .pbtn { padding: 0 13px; }
 }

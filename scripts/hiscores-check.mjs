@@ -142,20 +142,11 @@ for (const [name, viewport] of [['hiscores-pc', { width: 1440, height: 1000 }], 
   await ctx.close();
 }
 
-// Morning's card.
-{
-  // The card lives in the page up to 1099 px; the PC (Focus layout, 2026-11-04) has a chip in the tray.
-  const pc = await open('?c=' + CODE + '#more', { width: 1440, height: 1000 }, { seen: { ...all, magic: 0, slayer: 10 } });
-  const c = await pc.page.$eval('#tray a.tchip[href^="hiscores/"]', (a) => ({ t: a.textContent.trim(), h: a.getAttribute('href') })).catch(() => null);
-  check(!(await shown(pc.page, '#hiscores')) && c && c.t === 'Level up waiting: Slayer' && c.h === 'hiscores/?c=' + CODE, 'morning pc: no card, the tray chip says it and opens the page: ' + JSON.stringify(c));
-  await pc.ctx.close();
-  const { page, ctx, errors } = await open('?c=' + CODE + '#more', { width: 1000, height: 1000 }, { seen: { ...all, magic: 0, slayer: 10 } });
-  check(await shown(page, '#hiscores'), 'morning: card shows');
-  check((await page.$$('#hsGrid .hs-slot')).length === 23, 'morning: twenty-two skills and the total');
-  check(await page.evaluate(() => [...document.querySelectorAll('#hsGrid img')].every((i) => i.complete && i.naturalWidth > 0)), 'morning: every skill icon loads');
-  check(await page.textContent('#hsNote') === 'Level up waiting: Slayer', 'morning: ' + await page.textContent('#hsNote'));
-  check((await page.getAttribute('#hiscores', 'href')) === 'hiscores/?c=' + CODE, 'morning: opens the page');
-  await page.locator('#hiscores').screenshot({ path: file('hiscores-card') });
+// Morning: the skills page names the level that waits, and opens Hiscores.
+for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
+  const { page, ctx, errors } = await open('?c=' + CODE + '#more/skills', viewport, { seen: { ...all, magic: 0, slayer: 10 } });
+  const c = await page.$eval('#stLinks a[href^="hiscores/"]', (a) => ({ t: document.getElementById('stH').textContent, h: a.getAttribute('href') })).catch(() => null);
+  check(c && /^You reached Slayer level \d+$/.test(c.t) && c.h === 'hiscores/?c=' + CODE, 'morning ' + viewport.width + ': the level up that waits, with the way to Hiscores: ' + JSON.stringify(c));
   check(errors.length === 0, 'morning: no page errors ' + errors.join('; '));
   await ctx.close();
 }

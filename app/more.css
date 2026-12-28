@@ -1,0 +1,156 @@
+/* Behind More (Paul's pick 2026-12-28, after Espresso by The Economist): white, one large picture with the
+ * day in one line, a row of picture cards, and a page for each. The colours of the hero and the bar
+ * (--sl-dark, --sl-accent, --sl-tint) come from today's sleeve (cover.js). Loaded after app.css: the last part of this file
+ * dresses the parts with buttons for these pages. */
+.mo { --g: #5B5F66; --line: #E2E4E8; min-height: 100dvh; display: flex; flex-direction: column; background: #FFFFFF; color: #15161A; font-family: var(--sans); letter-spacing: 0; }
+html:has(#app:not([hidden])), html:has(#app:not([hidden])) body { background: #FFFFFF; }
+.mo h1, .mo h2, .mo dl, .mo dd { margin: 0; }
+.mo :focus-visible { outline: 3px solid #2F6FDE; outline-offset: 3px; }
+.mo a:hover { opacity: 1; }
+#front { flex: 1; display: flex; flex-direction: column; }
+
+/* ---------- The hero ---------- */
+.hero { position: relative; flex: 1; min-height: 270px; display: flex; align-items: center; overflow: hidden; isolation: isolate; background: var(--sl-dark); color: #FFFFFF; }
+/* The photo in two colours of the sleeve: grey, times the light one, never darker than the dark one. */
+.hero-pic { position: absolute; z-index: -1; isolation: isolate; right: 0; top: 0; bottom: 0; width: 56%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 42%); mask-image: linear-gradient(90deg, transparent, #000 42%); }
+.hero-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; filter: grayscale(1) contrast(1.4) brightness(1.02); }
+.hero-pic::before, .hero-pic::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.hero-pic::before { background: var(--sl-accent); mix-blend-mode: multiply; }
+.hero-pic::after { background: var(--sl-dark); mix-blend-mode: lighten; }
+.hero-in { width: 50%; padding: 28px 0 28px 48px; }
+.hero-date { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 19px; font-weight: 600; color: var(--sl-accent); }
+#heroStale { font-weight: 500; color: #FFFFFF; }
+.hero h1 { margin-top: 12px; font-stretch: 84%; font-size: clamp(40px, 4.05vw, 62px); line-height: 1.04; font-weight: 700; letter-spacing: -.015em; text-wrap: balance; overflow-wrap: anywhere; }
+.hero-acts { display: flex; flex-wrap: wrap; gap: 12px; }
+.hero-btn { display: inline-flex; align-items: center; margin-top: 26px; height: 52px; padding: 0 24px; border: 0; border-radius: 26px; background: #FFFFFF; color: var(--sl-dark); font: 700 17px/1 var(--sans); text-decoration: none; cursor: pointer; }
+.hero-btn-2 { background: rgba(255, 255, 255, .18); color: #FFFFFF; }
+.hero :focus-visible { outline-color: #FFFFFF; }
+
+/* ---------- The cards ---------- */
+.cards { flex: none; padding: 28px 48px 26px; display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: 24px; align-items: start; }
+.cards:empty { display: none; }
+.fc { display: block; min-width: 0; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.fc-pic { display: block; aspect-ratio: 4 / 3; max-height: 26vh; width: 100%; overflow: hidden; container-type: size; }
+.fc-words { display: block; }
+.fc-t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-top: 12px; font-stretch: 84%; font-size: 20px; line-height: 24px; font-weight: 700; text-wrap: balance; overflow-wrap: anywhere; }
+.fc-s { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 4px; font-size: 15px; line-height: 20px; color: var(--g); }
+.fc-pic > *, .st-pic > * { width: 100%; height: 100%; }
+.fc-pic > img, .st-pic > img { display: block; object-fit: cover; transition: transform .35s ease-out; }
+@media (hover: hover) {
+  .fc:hover .fc-pic > img { transform: scale(1.03); }
+  .fc:hover .fc-t { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+}
+/* Sized to the picture they stand in (both boxes are size containers). */
+.pic-fig, .pic-skill, .pic-apps { display: grid; place-items: center; color: #FFFFFF; }
+.pic-fig b { font-stretch: 84%; font-weight: 700; font-size: 62cqmin; line-height: .8; letter-spacing: -.05em; }
+.pic-fig[data-n="3"] b { font-size: 44cqmin; }
+.pic-skill { background: #3E3529; }
+.pic-skill img { width: 64cqmin; height: 64cqmin; object-fit: contain; image-rendering: pixelated; }
+.pic-apps { display: flex; align-items: center; justify-content: center; gap: 7cqmin; background: var(--sl-tint); }
+.pic-apps img { width: 46cqmin; border-radius: 22%; }
+
+/* ---------- The bar: the song, the apps, the clocks ---------- */
+.bar { position: sticky; z-index: 5; bottom: 0; flex: none; min-height: 80px; padding: 0 48px; border-top: 1px solid var(--line); background: #FFFFFF; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 32px; }
+.mp { max-width: 330px; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mp-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mp-open img { flex: none; width: 48px; height: 48px; border-radius: 6px; object-fit: cover; }
+.mp-words { min-width: 0; }
+.mp-t, .mp-a { display: block; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-t { font-size: 16px; font-weight: 600; }
+.mp-a { font-size: 15px; color: var(--g); }
+.mp-play { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: var(--sl-dark); color: #FFFFFF; cursor: pointer; }
+.bar-apps { display: flex; gap: 14px; grid-column: 2; }
+.bar-apps a { display: block; }
+.bar-apps img { display: block; width: 48px; height: 48px; border-radius: 11px; }
+.bar-clocks { grid-column: 3; display: flex; gap: 28px; justify-content: flex-end; font-variant-numeric: tabular-nums; }
+.bar-clocks div { display: flex; flex-direction: column-reverse; text-align: right; }
+.bar-clocks dt { font-size: 14px; line-height: 18px; color: var(--g); }
+.bar-clocks dd { font-size: 19px; line-height: 23px; font-weight: 700; white-space: nowrap; }
+
+/* ---------- A page of its own ---------- */
+.story { flex: 1; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+.st-in { grid-column: 1; grid-row: 1; padding: 32px 64px 48px 48px; min-width: 0; }
+.st-pic { grid-column: 2; grid-row: 1; position: sticky; top: 0; height: calc(100dvh - 81px); overflow: hidden; container-type: size; }
+.st-back { display: inline-flex; align-items: center; gap: 6px; height: 44px; margin-left: -6px; padding: 0 12px 0 0; border: 0; background: none; color: var(--sl-dark); font: 600 17px/1 var(--sans); cursor: pointer; }
+.story h1 { margin: 10px 0 24px; font-stretch: 84%; font-size: 52px; line-height: 1.06; font-weight: 700; letter-spacing: -.015em; text-wrap: balance; overflow-wrap: anywhere; }
+.story h1:focus { outline: none; }
+.st-rows { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--sl-dark); }
+.st-rows li { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 20px; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 19px; line-height: 26px; }
+.st-k { color: var(--g); }
+.st-v { font-weight: 600; overflow-wrap: anywhere; }
+.st-sub { display: block; font-size: 16px; line-height: 22px; font-weight: 400; color: var(--g); }
+.story h2 { margin: 34px 0 12px; font-size: 22px; line-height: 28px; font-weight: 700; }
+.st-links { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-top: 20px; }
+.st-links:empty { display: none; }
+.st-links a, .st-links button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--sl-dark); font: 600 17px/1 var(--sans); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.st-note { margin: 16px 0 0; font-size: 15px; line-height: 20px; color: var(--g); }
+.st-note:empty { display: none; }
+
+/* ---------- The parts with buttons, on these pages ---------- */
+.mo { --card: #FFFFFF; --rule: var(--line); --muted: var(--g); --accent: var(--sl-dark); --accent-fill: var(--sl-dark); --accent-fill-press: #000000; --accent-text: var(--sl-dark); }
+.st-x .card, .st-x .or-line { margin: 0; padding: 34px 0 0; border-radius: 0; box-shadow: none; background: none; }
+.st-x .card-head { align-items: center; padding: 0 0 8px; }
+.st-x .card-head .num, .st-x .ol-k { padding: 0; font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #15161A; }
+.st-x .card-note, .st-x .card-link, .st-x .read-when, .st-x .feed-when, .st-x .park-oldest { font-size: 15px; }
+.st-x .pbtn { min-height: 44px; padding: 0 18px; font-size: 16px; }
+.st-x .row, .st-x .read-row, .st-x .feed-row { font-size: 17px; line-height: 24px; }
+.st-x .read-text { white-space: normal; }
+.st-x .wf-in, .st-x .or-in { font-size: 17px; }
+.st-x #waiting { padding-top: 20px; }
+.st-x #waiting .card-head { justify-content: flex-start; }
+.st-x .wait-side { margin: 0; }
+.st-x .week-view { padding-top: 0; }
+.st-x .week-view > .card:not([hidden]) ~ .card { padding-top: 34px; }
+/* The dial, Dread and the soundtrack live in Start with; it shows only while one of them is switched on. */
+:root[data-off~="energy"][data-off~="dread"][data-off~="soundtrack"] #start { display: none; }
+
+@media (min-width: 900px) and (max-height: 820px) {
+  .cards { padding: 22px 48px 20px; }
+  .fc-pic { max-height: 21vh; }
+  .hero { min-height: 230px; }
+  .hero h1 { font-size: clamp(36px, 6.4vh, 50px); }
+  .hero-btn { margin-top: 20px; height: 48px; }
+  .bar { min-height: 72px; }
+  .st-pic { height: calc(100dvh - 73px); }
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+  .hero-in { padding-left: 32px; }
+  .cards { padding-left: 32px; padding-right: 32px; gap: 18px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bar { padding: 0 32px; gap: 20px; }
+  .bar-apps { gap: 10px; }
+  .bar-clocks { gap: 18px; }
+  .st-in { padding: 24px 36px 40px 32px; }
+  .st-rows li { grid-template-columns: 150px minmax(0, 1fr); }
+  .story h1 { font-size: 42px; }
+}
+@media (max-width: 899px) {
+  .hero { flex: none; min-height: 380px; align-items: flex-end; }
+  .hero-pic { left: 0; width: auto; bottom: auto; height: 230px; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }
+  .hero-in { width: 100%; padding: max(150px, calc(130px + env(safe-area-inset-top))) 20px 22px; }
+  .hero-date { font-size: 16px; }
+  .hero h1 { margin-top: 6px; font-size: 33px; }
+  .hero-btn { margin-top: 16px; height: 46px; }
+  .cards { display: block; padding: 6px 20px 16px; }
+  .fc { display: flex; flex-direction: row-reverse; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .fc-pic { flex: none; width: 104px; height: 78px; aspect-ratio: auto; }
+  .fc-words { flex: 1; min-width: 0; }
+  .fc-t { margin-top: 0; }
+  .fc-s { margin-top: 3px; }
+  .bar { display: block; min-height: 0; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); }
+  .mp { max-width: none; }
+  /* On the phone the apps are the home screen's own icons; the clocks are the phone's. */
+  .bar-apps, .bar-clocks { display: none; }
+  .bar:has(.mp[hidden]) { display: none; }
+  .story { display: block; }
+  .st-pic { position: static; height: 220px; }
+  .st-in { padding: 16px 20px 32px; }
+  .story h1 { margin-bottom: 14px; font-size: 32px; }
+  .st-rows li { display: block; padding: 11px 0; font-size: 17px; line-height: 24px; }
+  .st-k { display: block; font-size: 15px; line-height: 20px; }
+  .st-sub { font-size: 15px; line-height: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .fc-pic > img { transition: none; } }
+/* The card "Time to decide" has its own way to the ledger. */
+.mo:has(#decide:not([hidden])) #stLinks [data-ledger] { display: none; }
+/* A narrow phone: Time to decide's buttons share one line. */
+@media (max-width: 719.98px) { .st-x .decide-acts .pbtn { padding: 0 11px; font-size: 15px; } }

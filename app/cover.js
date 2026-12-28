@@ -1,14 +1,17 @@
-/* The cover: the first thing Paul sees (his pick B, 2026-12-22), there to put him in a good mood.
- * Today's song on a record sleeve, a line from a book (quotes.js), at most two things that are new,
- * and the first appointment. No tasks, no news headlines, no vacancies (Paul, 2026-12-22), and nothing
- * new shows on two days. app.js makes it with what it already has (MorningCover.make) and calls
- * render() with each answer from the hub; the song comes from GET /api/song/:code (paul-hub src/song.js).
+/* The cover: the first thing Paul sees, there to put him in a good mood and get the day going (his
+ * pick 2026-12-28, "A. Glow"). Today's song on its sleeve, the whole screen in that sleeve's own
+ * colour, a line from a book (quotes.js), what went well yesterday and what is coming up. No tasks,
+ * no news, no vacancies (Paul, 2026-12-22). The colour moves only while the song plays.
  *
- * More (#more, so Back works) shows the rest of Morning as it was. A new day opens on the cover again. */
+ * app.js makes it with what it already has (MorningCover.make) and calls render() with each answer
+ * from the hub; the song comes from GET /api/song/:code (paul-hub src/song.js). The bar behind More
+ * holds the same player, so everything about the song is written to every .js-… place at once.
+ * More (#more, so Back works) is more.js. A new day opens on the cover again. */
 (function (root) {
   'use strict';
-  const NEW_MAX = 2;
-  const HOUR = 3600000;
+  const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+  /* Pure: 5 -> "five", 23 -> "23". */
+  const words = (n) => NUMBER[n] || String(n);
 
   /* Pure: "Lovely Day - 2012 Remaster (feat. X)" reads "Lovely Day". */
   function shortTitle(t) {
@@ -19,75 +22,123 @@
     return s || String(t || '');
   }
 
-  /* Pure: everything that could be news, best first: [{ key, text }]. Only from yesterday on;
-   * repeating things (tasks, workouts, jobs that ran), headlines and vacancies are never news. h: ok, ymd, addDays. */
-  function newsOf(data, arsenal, now, h) {
-    const out = [];
-    if (!data) return out;
-    const from = h.addDays(h.ymd(now), -1);
-    const recent = (iso) => { const t = Date.parse(iso); return Number.isFinite(t) && t <= now.valueOf() + HOUR && h.ymd(t) >= from; };
-    const a = h.ok(arsenal) ? arsenal.last : null;
-    if (a && recent(a.kickoff)) {
-      const score = a.result === 'Lost' ? `${a.them}–${a.us}` : `${a.us}–${a.them}`;
-      const verb = { Won: 'beat', Lost: 'lost to', Drew: 'drew with' }[a.result];
-      if (verb) out.push({ key: 'ars:' + a.kickoff, text: `Arsenal ${verb} ${a.opponent} ${score}${a.pens ? ', on penalties' : ''}` });
-    }
-    const read = h.ok(data.intake) && Array.isArray(data.intake.recent) ? data.intake.recent : [];
-    for (const r of read) if (r && r.summary && recent(r.at)) out.push({ key: 'in:' + r.id, text: r.summary });
-    const events = h.ok(data.events) && Array.isArray(data.events.events) ? data.events.events : [];
-    const per = new Set();
-    for (const e of events) {
-      if (!e || !e.text || !recent(e.at) || ['task', 'job', 'workout', 'dinner'].includes(e.kind)) continue;
-      if (['intake', 'lift', 'todo', 'plan-regreso', 'defence-digest'].includes(e.source) || /^(projects list refreshed|vacancy\b)/i.test(e.text)) continue;
-      if (per.has(e.source)) continue; // one line per app
-      per.add(e.source);
-      out.push({ key: 'ev:' + e.id, text: e.text });
-    }
-    return out;
-  }
-
-  /* Pure: what to show today. `shown` is { key: the day it first showed }; what showed on an earlier
-   * day stays off, what already shows today keeps its place. */
-  function chooseNew(items, shown, today) {
-    const open = items.filter((i) => !shown[i.key] || shown[i.key] === today);
-    const kept = open.filter((i) => shown[i.key] === today).slice(0, NEW_MAX);
-    const add = open.filter((i) => !shown[i.key]).slice(0, NEW_MAX - kept.length);
-    return open.filter((i) => kept.includes(i) || add.includes(i));
-  }
-
-  /* Pure: the next timed thing today, or null. Something at the same time tomorrow too is a routine.
-   * days: app.js's calendarDays. */
-  function firstOf(days, today, tomorrow, now) {
-    const list = (d) => (days.find((x) => x.date === d) || { list: [] }).list.filter((e) => !e.allDay);
-    const again = new Set(list(tomorrow).map((e) => e.title + e.time));
-    return list(today).find((e) => e.s > now.valueOf() && !again.has(e.title + e.time)) || null;
-  }
-
   /* Pure: the day's quote: the list in order, one a day, so it comes back only after the whole list. */
   const quoteOf = (list, date) => list[Math.floor(Date.parse(date + 'T00:00:00Z') / 864e5) % list.length];
 
+  /* Pure: what went well yesterday, or ''. h: ok, ymd, addDays. */
+  function winOf(data, arsenal, now, h) {
+    if (!data) return '';
+    const yesterday = h.addDays(h.ymd(now), -1);
+    const l = h.ok(data.lift) ? data.lift.last : null;
+    if (l && l.date === yesterday && l.volume > 0) return `You lifted ${l.volume.toLocaleString('en-GB')} kg yesterday`;
+    const y = h.ok(data.todos) ? data.todos.yesterday : null;
+    if (y && y.count > 0) return `You finished ${words(y.count)} thing${y.count === 1 ? '' : 's'} yesterday`;
+    const a = h.ok(arsenal) ? arsenal.last : null;
+    if (a && a.result === 'Won' && h.ymd(Date.parse(a.kickoff)) === yesterday) return `Arsenal beat ${a.opponent} ${a.us}–${a.them} yesterday`;
+    return '';
+  }
+
+  /* Pure: the first nice thing ahead within a week, { text, go } or null: the match or a night out.
+   * h also: hm, dayWord (more.js: "tonight", "tomorrow", "on Wednesday"). */
+  function aheadOf(data, arsenal, now, h) {
+    const today = h.ymd(now), edge = h.addDays(today, 6), out = [];
+    const n = h.ok(arsenal) ? arsenal.next : null;
+    if (n) {
+      const k = Date.parse(n.kickoff), d = h.ymd(k);
+      if (n.live || (k <= now.valueOf() && now.valueOf() - k < 9e6)) return { text: 'Arsenal are playing now', go: 'arsenal' };
+      if (d <= edge && k > now.valueOf()) out.push({ at: d + h.hm(k), text: `Arsenal play ${h.dayWord(d, today, h.hm(k))}, ${h.hm(k)}`, go: 'arsenal' });
+    }
+    const away = data && h.ok(data.dinner) && Array.isArray(data.dinner.away) ? data.dinner.away : [];
+    for (const x of away) {
+      if (!x || !(x.date >= today && x.date <= edge) || (x.date === today && x.start && h.hm(now) >= x.start)) continue;
+      const place = String(x.title || '').split(/\s+[-–—:]\s+/)[0].trim();
+      out.push({ at: x.date + (x.start || '18:00'), text: `Dinner${place ? ' at ' + place : ' out'} ${h.dayWord(x.date, today, x.start || '18:00')}${x.start ? ', ' + x.start : ''}`, go: 'home' });
+    }
+    return out.sort((a, b) => (a.at < b.at ? -1 : 1))[0] || null;
+  }
+
+  /* Pure: the hue (0 to 359) a sleeve is mostly made of, from its pixels (RGBA bytes): every pixel votes
+   * in one of 24 slices of the colour circle, stronger the more colour it has. A grey sleeve gives 260. */
+  function hueOf(px) {
+    const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    const bins = Array.from({ length: 24 }, () => ({ w: 0, a: 0, b: 0 }));
+    for (let k = 0; k < px.length; k += 4) {
+      const r = lin(px[k]), g = lin(px[k + 1]), bl = lin(px[k + 2]);
+      const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * bl);
+      const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * bl);
+      const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * bl);
+      const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, b = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+      const c = Math.hypot(a, b);
+      if (c < 0.03) continue;
+      const q = bins[Math.floor(((Math.atan2(b, a) * 180 / Math.PI + 360) % 360) / 15) % 24];
+      q.w += c; q.a += a * c; q.b += b * c;
+    }
+    const top = bins.reduce((x, y) => (y.w > x.w ? y : x));
+    return top.w ? Math.round((Math.atan2(top.b, top.a) * 180 / Math.PI + 360) % 360) : 260;
+  }
+
+  /* Pure: that hue -> every colour of the page. Warm sleeves (red to lime) give a light page with dark
+   * words, cool ones a deep page with white words: both read well at any hue. */
+  function palette(hue) {
+    const ok = (l, c, h) => `oklch(${l} ${c} ${((h % 360) + 360) % 360})`;
+    const page = { dark: ok(0.27, 0.085, hue), accent: ok(0.84, 0.1, hue), tint: ok(0.9, 0.035, hue) };
+    if (hue >= 30 && hue <= 125) return { ...page, ink: ok(0.23, 0.07, hue), paper: ok(0.985, 0.015, hue), soft: 'rgba(30,14,0,.2)', ground: ok(0.83, 0.155, hue + 22), x: ok(0.9, 0.13, hue + 38), y: ok(0.76, 0.175, hue - 8) };
+    return { ...page, ink: '#FFFFFF', paper: ok(0.3, 0.14, hue), soft: 'rgba(255,255,255,.32)', ground: ok(0.44, 0.22, hue - 18), x: ok(0.53, 0.21, hue - 38), y: ok(0.55, 0.24, hue + 48) };
+  }
+
+  const clock = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
   function make(h) {
     const $ = h.$, el = $('cover'), app = $('app');
-    const SONG = 'morning.song.' + h.code, SHOWN = 'morning.shown.' + h.code;
+    const each = (sel, fn) => { for (const n of document.querySelectorAll(sel)) fn(n); };
+    const SONG = 'morning.song.' + h.code, ON = 'morning.playing.' + h.code, HUE = 'morning.hue';
     let song = h.store.get(SONG); // { date, song, why }
     let day = h.ymd(new Date());
-    let state = 'off', timer = 0, turn = 0, say = '';
+    let state = 'off', timer = 0, turn = 0, say = '', endsAt = 0;
     const setText = (n, t) => { if (n.textContent !== t) n.textContent = t; };
-    const isMore = () => location.hash === '#more';
+    const isMore = () => /^#more\b/.test(location.hash);
 
     /* ---------- The cover or the rest ---------- */
     const theme = document.querySelector('meta[name="theme-color"]');
-    const themeMore = theme.content;
+    let ground = theme.content;
     function show() {
       const more = isMore();
       el.hidden = more;
       app.hidden = !more;
-      theme.content = more ? themeMore : '#A9D0E8';
+      theme.content = more ? '#FFFFFF' : ground;
     }
     const cover = () => { history.replaceState(null, '', location.pathname + location.search); show(); };
-    addEventListener('hashchange', () => { show(); h.render(); scrollTo(0, 0); });
-    $('cvMore').addEventListener('click', () => { location.hash = 'more'; });
-    $('cvBack').addEventListener('click', () => { cover(); h.render(); scrollTo(0, 0); });
+    addEventListener('hashchange', () => { show(); h.render(); });
+    each('.js-cover', (b) => b.addEventListener('click', () => { cover(); h.render(); scrollTo(0, 0); }));
+
+    /* ---------- The colour of the day ---------- */
+    let painted = null;
+    function paint(hue) {
+      if (painted === hue) return;
+      painted = hue;
+      const p = palette(hue);
+      for (const k in p) document.documentElement.style.setProperty('--sl-' + k, p[k]);
+      // The browser's own bar wants a plain colour: one pixel of the ground, read back.
+      const c = document.createElement('canvas').getContext('2d');
+      c.fillStyle = p.ground; c.fillRect(0, 0, 1, 1);
+      const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
+      ground = `rgb(${r}, ${g}, ${b})`;
+      show();
+    }
+    /* Read from the sleeve once a day and kept, so the next open has the colour before the picture. */
+    function hueFrom(img, src) {
+      const known = h.store.get(HUE);
+      if (known && known.src === src) { paint(known.hue); return; }
+      try {
+        const c = document.createElement('canvas');
+        c.width = c.height = 48;
+        const x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(img, 0, 0, 48, 48);
+        const hue = hueOf(x.getImageData(0, 0, 48, 48).data);
+        h.store.set(HUE, { src, hue });
+        paint(hue);
+      } catch (e) { /* the picture may not be read: the colour stays */ }
+    }
 
     /* ---------- The song ---------- */
     const today = () => (song && song.date === h.ymd(new Date()) ? song : null);
@@ -98,20 +149,35 @@
       if (!r.ok) throw new Error('status ' + r.status);
       return r.json();
     }
+    /* Asked on opening, on return, on a new day and after each answer of the hub (app.js load), so a failed
+     * first try mends itself. One request at a time, and none once today's song is there. */
+    let asking = false;
     async function songGet() {
       const t = today();
-      if (t && t.song) return;
+      if (asking || (t && t.song)) return;
+      asking = true;
       try {
         const got = await ask();
         if (got && got.date) { song = got; h.store.set(SONG, got); }
-      } catch (e) { /* no hub: the sleeve stays plain */ }
+      } catch (e) { /* no hub: the page stays without a song */ }
+      asking = false;
       renderSong();
     }
-    function set(next, words = '') { state = next; say = words; renderSong(); }
-    function stop(words) { turn++; clearTimeout(timer); set('off', words); }
+    function set(next, line = '') { state = next; say = line; if (next !== 'on') endsAt = 0; renderSong(); }
+    function stop(line) { turn++; clearTimeout(timer); h.store.set(ON, null); set('off', line); }
+
+    /* A note on this device of how long the song can still be on, so the page finds it again after a reload. */
+    const note = (ms) => h.store.set(ON, { date: song.date, uri: song.song.uri, until: Date.now() + ms });
+    function noted() {
+      const n = h.store.get(ON), t = today();
+      return !!(n && t && t.song && n.date === t.date && n.uri === t.song.uri && n.until > Date.now());
+    }
 
     /* While it plays, one look at the hub shortly before the song's end: it pauses Spotify there. */
     function watch(left, mine) {
+      note(left);
+      endsAt = Date.now() + left;
+      renderBar();
       clearTimeout(timer);
       timer = setTimeout(async () => {
         try {
@@ -135,7 +201,8 @@
     const WHY = { premium: 'Spotify says this needs Premium.', busy: 'Spotify is busy. Try again in a minute.' };
     async function play() {
       const mine = ++turn;
-      const { uri } = today().song;
+      const { uri, ms } = today().song;
+      note((ms || 0) + 30000); // the hub may need half a minute to start it
       set('starting');
       let r;
       try { r = await ask('play', { kind: h.deviceKind() }); } catch (e) { r = { ok: false, why: 'hub' }; }
@@ -146,83 +213,102 @@
       stop('Opened in Spotify. Press play there.');
       h.open(uri);
     }
-    $('cvPlay').addEventListener('click', () => {
+    each('.js-play', (b) => b.addEventListener('click', () => {
       if (state === 'off') { play(); return; }
       stop();
       ask('pause').catch(() => {});
-    });
+    }));
+
+    function renderBar() {
+      const t = today(), ms = t && t.song ? t.song.ms || 0 : 0;
+      const at = endsAt && ms ? Math.min(ms, Math.max(0, ms - (endsAt - Date.now()))) : 0;
+      $('cvFill').style.width = (ms ? 100 * at / ms : 0).toFixed(2) + '%';
+      $('cvBar').setAttribute('aria-valuenow', String(ms ? Math.round(100 * at / ms) : 0));
+      setText($('cvNow'), clock(at));
+      setText($('cvLeft'), '-' + clock(ms - at));
+    }
+    setInterval(() => { if (state === 'on' && !el.hidden && !document.hidden) renderBar(); }, 1000);
 
     function renderSong() {
       const t = today(), s = t && t.song;
-      el.dataset.play = state;
+      el.dataset.play = app.dataset.play = state;
       $('cvSong').hidden = !s;
-      const img = $('cvImg');
+      document.querySelector('.mp').hidden = !s;
       const src = s && s.cover ? s.cover : '';
-      if (img.dataset.src !== src) {
+      const known = h.store.get(HUE);
+      if (src && known && known.src === src) paint(known.hue);
+      each('.js-img', (img) => {
+        if (img.dataset.src === src) return;
         img.dataset.src = src; img.hidden = true;
         if (src) img.src = src; else img.removeAttribute('src');
-      }
+      });
       if (s) {
-        const title = shortTitle(s.title);
-        setText($('cvTitle'), title);
-        $('cvTitle').dataset.long = title.length > 34 ? 2 : title.length > 16 ? 1 : 0;
-        setText($('cvArtist'), s.artist);
+        const title = shortTitle(s.title), off = state === 'off';
+        each('.js-title', (n) => setText(n, title));
+        each('.js-artist', (n) => setText(n, s.artist));
         $('cvLink').href = s.url;
-        const b = $('cvPlay'), name = state === 'off' ? 'play' : 'pause';
-        if (b.dataset.icon !== name) { b.dataset.icon = name; b.firstElementChild.innerHTML = h.kit(name, 38); }
-        b.setAttribute('aria-label', (state === 'off' ? 'Play ' : 'Pause ') + title);
+        $('cvLink').setAttribute('aria-label', `${title} by ${s.artist}, in Spotify`);
+        each('.js-play', (b) => {
+          const name = off ? 'play' : 'pause', ico = b.querySelector('.js-ico');
+          if (b.dataset.icon !== name) { b.dataset.icon = name; ico.innerHTML = h.kit(name, 26); }
+          b.setAttribute('aria-label', off ? 'Start the day: play ' + title : 'Pause ' + title);
+        });
+        setText($('cvPlayWord'), off ? 'Start the day' : 'Pause');
+        renderBar();
       }
-      const connect = t && !s && /connect/.test(t.why || '');
-      $('cvConnect').hidden = !connect;
+      $('cvConnect').hidden = !(t && !s && /connect/.test(t.why || ''));
       setText($('cvSay'), say);
       $('cvSay').hidden = !say;
     }
-    // The picture shows once it is there; without it (offline, gone) the drawn sleeve stays.
-    $('cvImg').addEventListener('load', () => { $('cvImg').hidden = false; });
-    $('cvImg').addEventListener('error', () => { $('cvImg').hidden = true; });
+    // The picture shows once it is there; without it (offline, gone) its place keeps the page's colour.
+    each('.js-img', (img) => {
+      img.addEventListener('load', () => { img.hidden = false; hueFrom(img, img.dataset.src); });
+      img.addEventListener('error', () => { img.hidden = true; });
+    });
 
-    /* ---------- What is new, and the first thing ---------- */
+    /* ---------- The words ---------- */
     function render(data, arsenal, now, stale) {
       if (app.hidden === el.hidden) show();
-      if (el.hidden) return;
       const d = h.ymd(now);
       if (d !== day) { day = d; stop(); songGet(); }
+      if (el.hidden) return;
+      const hour = +h.hm(now).slice(0, 2);
+      setText($('cvHi'), `Good ${hour < 5 ? 'evening' : hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}, Paul`);
       setText($('cvDate'), h.dateLine(d));
       setText($('cvStale'), stale || '');
       renderSong();
-      const shown = h.store.get(SHOWN) || {};
-      const items = chooseNew(newsOf(data, arsenal, now, h), shown, d);
-      $('cvNewBox').hidden = !items.length;
-      h.setHTML($('cvNew'), items.map((i) => `<li>${h.esc(i.text)}</li>`).join(''));
-      const [words, who] = quoteOf(root.MorningQuotes, d);
-      setText($('cvQuote'), words);
+      const [line, who] = quoteOf(root.MorningQuotes, d);
+      setText($('cvQuote'), line);
+      $('cvQuote').dataset.long = line.length > 45 ? 1 : 0;
       setText($('cvWho'), who);
-      if (!document.hidden && items.some((i) => !shown[i.key])) {
-        const keep = h.addDays(d, -30);
-        const next = Object.fromEntries(Object.entries(shown).filter(([, on]) => on >= keep));
-        for (const i of items) next[i.key] = next[i.key] || d;
-        h.store.set(SHOWN, next);
-      }
-      const f = data ? firstOf(h.calendarDays(data, now), d, h.addDays(d, 1), now) : null;
-      $('cvFirstBox').hidden = !f;
-      if (f) setText($('cvFirst'), `${f.title}, ${f.time}`);
+      const win = winOf(data, arsenal, now, h), ahead = aheadOf(data, arsenal, now, h);
+      h.setHTML($('cvLines'), (win ? `<p>${h.esc(win)}</p>` : '') + (ahead ? `<a href="#more/${ahead.go}">${h.esc(ahead.text)}</a>` : ''));
     }
 
-    /* Back on the screen: a new day starts on the cover, and the record turns only if it still plays. */
-    async function back() {
-      if (h.ymd(new Date()) !== day && isMore()) cover();
-      songGet();
-      if (state !== 'on') return;
+    /* Does it still play? One look at the hub, on opening and on return, while the song is on or the
+     * note says it may be. */
+    async function check() {
+      if (state === 'starting' || (state === 'off' && !noted())) return;
       const mine = turn;
       const r = await ask('now').catch(() => null);
-      if (r && mine === turn) { if (r.playing) watch(r.left, mine); else stop(); }
+      if (!r || mine !== turn) return;
+      if (r.playing) { set('on'); watch(r.left, mine); } else stop();
     }
 
-    show();
+    /* Back on the screen: a new day starts on the cover. */
+    function back() {
+      if (h.ymd(new Date()) !== day && isMore()) cover();
+      songGet();
+      check();
+    }
+
+    const known = h.store.get(HUE);
+    paint(known && Number.isFinite(known.hue) ? known.hue : 260);
     renderSong();
     songGet();
-    return { render, back, hide() { el.hidden = true; } };
+    check();
+    return { render, back, songGet, playing: () => state !== 'off', sleeve: () => { const t = today(); return (t && t.song && t.song.cover) || ''; }, hide() { el.hidden = true; } };
   }
 
-  root.MorningCover = { make, shortTitle, newsOf, chooseNew, firstOf, quoteOf };
+  root.MorningCover = { make, words, shortTitle, quoteOf, winOf, aheadOf, hueOf, palette };
 })(typeof self !== 'undefined' ? self : globalThis);

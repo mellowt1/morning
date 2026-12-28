@@ -110,12 +110,10 @@ async function open(w, viewport, { when = NOW, path = '', code = CODE, reduce = 
   await page.route('**/api/energy/**', w.energy);
   await page.route('**/api/restless/**', w.rest);
   await page.route('**/site.**espn.com/**', (r) => r.abort());
-  await page.goto(BASE + path + (code ? '?c=' + code : '') + (code && on ? '&on=' + on : '') + (path ? '' : '#more'));
+  await page.goto(BASE + path + (code ? '?c=' + code : '') + (code && on ? '&on=' + on : '') + (path ? '' : when === SUNDAY ? '#more/week' : '#more/todo'));
   if (!path) await page.waitForFunction(() => /As of/.test(document.getElementById('asOf').textContent));
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
-  // The PC keeps Restless? behind its tray chip (Focus layout, 2026-11-04): open it when it is there.
-  if (!path && (await page.$('#tray [data-panel="restless"]'))) { await page.click('#tray [data-panel="restless"]'); await page.waitForTimeout(250); }
   return { ctx, page };
 }
 
@@ -140,7 +138,7 @@ const st = (page) => page.evaluate((contrast) => {
     empty: t('#restEmpty'), add: vis(document.getElementById('restAdd')), form: vis(document.getElementById('restForm')),
     err: t('#rfErr'),
     listHref: document.getElementById('restList').getAttribute('href'),
-    waitHref: document.getElementById('waitRest').getAttribute('href'), waitShown: vis(document.getElementById('waitRest')),
+    side: ((a) => (a ? a.getAttribute('href') : ''))([...document.querySelectorAll('#stLinks a')].find((a) => /^restless/.test(a.getAttribute('href')))),
     targets: [...box.querySelectorAll('button, a, input')].filter(vis).map((b) => Math.round(b.getBoundingClientRect().height)),
     focus: document.activeElement ? (document.activeElement.dataset.rest || document.activeElement.dataset.chip || document.activeElement.id || document.activeElement.tagName) : '',
     outline: document.activeElement ? getComputedStyle(document.activeElement).outlineStyle + ' ' + getComputedStyle(document.activeElement).outlineWidth : '',
@@ -167,15 +165,11 @@ const body = (w) => JSON.stringify(last(w).body);
   s = await st(page);
   check(!s.shown, 'pc: no level, no card');
   await tap(page, '#startDial [data-energy="wired"]');
-  // The PC (Focus layout, 2026-11-04): Wired puts a Restless? chip in the tray; the chip opens the card above it.
-  const chipOn = await page.$eval('#tray [data-panel="restless"]', (b) => b.classList.contains('on') && b.textContent.trim() === 'Restless?').catch(() => false);
-  await tap(page, '#tray [data-panel="restless"]');
   s = await st(page);
-  const panel = await page.evaluate(() => { const b = document.getElementById('restless'), t = document.getElementById('tray'); return getComputedStyle(b).position === 'fixed' && b.getBoundingClientRect().bottom <= t.getBoundingClientRect().top; });
-  check(chipOn && s.shown && w.gets === 1 && panel, 'pc: Wired puts Restless? in the tray, its chip opens the card above the row, the list read once: ' + JSON.stringify({ gets: w.gets, chipOn, panel }));
+  check(s.shown && s.afterStart && w.gets === 1, 'pc: Wired shows Restless? under Start with, the list read once: ' + JSON.stringify({ gets: w.gets, after: s.afterStart }));
   check(s.free === 'You have 1 h 40 until Coffee with a friend' && s.chips.join() === '30 min,1 h,until 16:00*,All evening' && s.go && !s.name,
     'pc: the free time from the next event, its chip chosen, Go: ' + JSON.stringify({ free: s.free, chips: s.chips }));
-  check(s.listHref === 'restless/?c=' + CODE && s.waitHref === 'restless/?c=' + CODE && s.waitShown, 'pc: The list › and Restless › (beside Network and Skills) open restless/ with the code');
+  check(s.listHref === 'restless/?c=' + CODE && !s.side, 'pc: The list › opens restless/ with the code');
   check(s.targets.every((x) => x >= 44) && s.contrast.free >= 4.5 && s.contrast.add >= 4.5 && s.contrast.list >= 4.5 && !s.overflow,
     'pc: 44 px, 4.5:1, nothing sideways: ' + JSON.stringify({ targets: s.targets, contrast: s.contrast }));
 
@@ -235,7 +229,7 @@ const body = (w) => JSON.stringify(last(w).body);
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
   s = await st(page);
-  check(s.outline === 'solid 2px', 'pc: a chip reached by keyboard shows the focus ring: ' + s.outline);
+  check(s.outline === 'solid 3px', 'pc: a chip reached by keyboard shows the focus ring: ' + s.outline);
 
   // 7. The level goes back to Normal: the card goes.
   await tap(page, '#startDial [data-energy="normal"]');
@@ -481,16 +475,15 @@ for (const [what, r] of [['never wired, nothing done', { wired: 0, skipped: 2, d
   await ctx.close();
 }
 
-// Switched off (the live page): wired, and still no Restless? card, no tray chip and no Restless link in the
-// apps row; the list is never read; Sunday has no Spare energy card. restless/ itself is still there.
+// Switched off (the live page): wired, and still no Restless? card and no Restless link; the list is never read; Sunday has no Spare energy card. restless/ itself is still there.
 for (const [name, viewport] of [['off pc', PC], ['off phone', PHONE]]) {
   const w = world({ level: 'wired' });
   const { ctx, page } = await open(w, viewport, { on: '' });
   const s = await page.evaluate(() => {
     const vis = (el) => !!el && !el.closest('[hidden]') && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0;
-    return { card: vis(document.getElementById('restless')), chip: !!document.querySelector('#tray [data-panel="restless"]'), link: vis(document.getElementById('waitRest')), sky: vis(document.getElementById('feedSky')) };
+    return { card: vis(document.getElementById('restless')), link: [...document.querySelectorAll('#stLinks a')].some((a) => /^restless/.test(a.getAttribute('href'))) };
   });
-  check(!s.card && !s.chip && !s.link && s.sky && w.gets === 0, name + ': no Restless? card, chip or link (Constellation stays), the list not read: ' + JSON.stringify({ ...s, gets: w.gets }));
+  check(!s.card && !s.link && w.gets === 0, name + ': no Restless? card or link, the list not read: ' + JSON.stringify({ ...s, gets: w.gets }));
   await ctx.close();
 }
 {
